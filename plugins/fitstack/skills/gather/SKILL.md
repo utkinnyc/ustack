@@ -7,6 +7,10 @@ description: Fetch the user's recent workouts from their workout logs, Strava an
 
 Rules: [agent-rules](../../reference/agent-rules.md), [config](../../reference/config.md).
 
+0. **App store** (see [store](../../reference/store.md)): call `get_history` for the
+   window (default the last 28 days; pass the focus's sport), and `get_health_metrics`
+   if readiness matters. Return the workouts grouped by date, newest first, with every
+   set and note. Skip the steps below.
 1. **Find the fitstack folder** and read the config (see config). If the config is
    missing, invoke `setup`, then continue.
 2. **Spawn the `data-gatherer` agent** (it may be listed as `fitstack:data-gatherer`).

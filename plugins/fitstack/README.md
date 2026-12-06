@@ -117,8 +117,15 @@ shared rules are in [`reference/`](reference/):
 - `training-rules.md`: safety, goals, the feedback loop, personal rules, load and
   progression.
 - `state.md`: the state log's record types.
+- `store.md`: where data is read and written: the folder, or an app's MCP tools.
 - `config.md`: the folder layout and data sources.
 - `skill-format.md`: the shape every sport skill follows.
+
+## Running inside an app
+
+The same skills run headless inside an app that serves the `fitstack` MCP tools. Each
+storage step then goes through those tools instead of files: see
+[`reference/store.md`](reference/store.md) for the operations an app must provide.
 
 ## Privacy and safety
 

@@ -9,7 +9,7 @@ and years. Workouts themselves live in the logs and Strava, not here.
 
 - One JSON object per line. Append only: never rewrite, reorder or delete lines. Create
   the file if it does not exist.
-- Append with a single shell `>>` of one line per record.
+- Append through the [store](store.md), one record at a time.
 - Every record has `date` (YYYY-MM-DD, the day it was written) and `type`.
 - Records with an `id` can be updated by appending a new record with the same `id`. The
   latest one wins.

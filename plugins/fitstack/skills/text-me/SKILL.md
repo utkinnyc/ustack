@@ -5,6 +5,8 @@ description: Send the user today's workout card over iMessage via Inkbox. Called
 
 # Text me
 
+Folder store only. With the app store ([store](../../reference/store.md)), send nothing.
+
 Rules: [agent-rules](../../reference/agent-rules.md), [config](../../reference/config.md).
 
 1. Read `imessage_to` from the config. If it is `none` or missing and the user asked

@@ -5,6 +5,8 @@ description: First-run setup for fitstack. Creates whatever is missing in the fi
 
 # Setup
 
+Folder store only. With the app store ([store](../../reference/store.md)), never run.
+
 Rules: [agent-rules](../../reference/agent-rules.md), [config](../../reference/config.md),
 [state](../../reference/state.md), [training-rules](../../reference/training-rules.md)
 section 2.

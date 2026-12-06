@@ -13,9 +13,10 @@ Read first: [agent-rules](../../reference/agent-rules.md), [config](../../refere
 
 ## Flow
 
-1. **Set up.** Find the fitstack folder. If any of `config.md`, `goals.md`,
-   `milestones.md`, `state.jsonl` or `personal-rules.md` is missing from
-   `AgentReferences/`, invoke `setup` first. Then read the config, goals, milestones and
+1. **Set up.** Pick the [store](../../reference/store.md). App store: read the docs
+   and the state log, then go to step 2. Folder store: find the fitstack folder; if
+   any of `config.md`, `goals.md`, `milestones.md`, `state.jsonl` or
+   `personal-rules.md` is missing from `AgentReferences/`, invoke `setup` first. Then read the config, goals, milestones and
    personal rules, and the state log as described in state.
 2. **Gather.** Invoke `gather` with the default window. If the user asked about a
    specific sport or exercise, pass it as the focus.
@@ -38,15 +39,16 @@ Read first: [agent-rules](../../reference/agent-rules.md), [config](../../refere
 5. **Get the session.** Invoke the matching sport skill (`strength`, `run`, `ride` or
    `swim`) with the day type and constraints. If fitcheck found pain or an open injury,
    also invoke `rehab` and apply its `AVOID`, `ADD` and `SWAP`.
-6. **Remember.** Append the `plan` record. For an adjusted pending plan, use the same
-   `id`. Put the reasoning in its `reason` (the sport skill's `WHY`, fitcheck's
+6. **Remember.** Save the plan through the store. For an adjusted pending plan, use
+   the same `id`. Put the reasoning in its `reason` (the sport skill's `WHY`, fitcheck's
    assumptions, rehab's changes), so "why" can be answered later.
-7. **Present with `card`.** Invoke `card` with the session (after rehab's swaps), the
-   pending day if it is a pending plan, and any pain or injury restriction. Your reply
+7. **Present with `card`.** App store: build the card as `card` describes and save it
+   with the plan in step 6; your final message is the job summary. Folder store:
+   invoke `card` with the session (after rehab's swaps), the pending day if it is a pending plan, and any pain or injury restriction. Your reply
    is only card's output: no reasons, data notes, assumptions or summaries of the steps
    above. `card` also texts the user if they set that up.
 
 ## Week plan
 
 When the user asks for a week: repeat steps 4.3–5 for each day, keeping the load rules
-across days. Append one `plan` record per day, then invoke `card` with the week.
+across days. Save one plan per day, then invoke `card` with the week.

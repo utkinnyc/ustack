@@ -57,8 +57,9 @@ Your whole reply is the card. The only other lines allowed:
 ## Steps
 
 1. **Show the card** as above.
-2. **Text it** if the config has `text_plans: always` and an `imessage_to` number:
-   invoke `text-me` with the card exactly as shown. Do not mention the text if it was
+2. **App store:** the card goes into `save_plan`'s `card` field; skip texting.
+   **Folder store:** text it if the config has `text_plans: always` and an
+   `imessage_to` number: invoke `text-me` with the card exactly as shown. Do not mention the text if it was
    sent. If it fails with `imessage_awaiting_inbound`, add one line: `Text START to
    <the agent's number> once to get your workouts by text.` If `text_plans` is `never`
    or missing, send nothing and say nothing.

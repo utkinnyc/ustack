@@ -14,7 +14,9 @@ except (OSError, ValueError) as e:
     sys.exit(0)
 
 agg = r.get("aggregates", {})
-head = f"### {plugin}: {agg.get('casesPassed', '?')}/{agg.get('casesTotal', '?')} cases passed"
+cases = r.get("cases", [])
+full = sum(1 for c in cases if c.get("aggregates", {}).get("score", 0) >= 1)
+head = f"### {plugin}: {full}/{len(cases)} cases fully passed"
 head += f", score {agg.get('overallScore', 0):.2f}"
 if "meanDelta" in agg:
     head += f", {agg['meanDelta']:+.2f} vs without the plugin"

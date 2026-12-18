@@ -20,7 +20,6 @@ import argparse
 import datetime
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -63,8 +62,12 @@ def today():
 
 
 def git_root(cwd="."):
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True)
-    return Path(r.stdout.strip()) if r.returncode == 0 else None
+    """The nearest folder above cwd holding .git (a folder, or a file in a worktree). No git needed."""
+    here = Path(cwd).resolve()
+    for d in (here, *here.parents):
+        if (d / ".git").exists():
+            return d
+    return None
 
 
 def ideas_root(global_=False):
@@ -112,6 +115,10 @@ def find(slug):
     if not hits:
         sys.exit(f"no idea named {slug!r}; run `list --all`")
     if len(hits) > 1:
+        root, _ = ideas_root()
+        local = [p for p in hits if str(p.resolve()).startswith(str(root.resolve()))]
+        if len(local) == 1:
+            return local[0]
         sys.exit(f"{slug!r} matches several folders: " + ", ".join(map(str, hits)))
     return hits[0]
 
@@ -136,6 +143,8 @@ def cmd_new(args):
     (path / "decisions.md").write_text(DECISIONS_TEMPLATE.format(**values))
     register(path.resolve())
     print(path)
+    if not repo and not args.global_:
+        print("(not inside a git repo, so it went to ~/ideas; run from the project folder to keep it with the code)", file=sys.stderr)
 
 
 def cmd_list(args):

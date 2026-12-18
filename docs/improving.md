@@ -63,8 +63,10 @@ About $0.36 per agent run (fitstack's Nov 15 run: 13 runs, $4.63). Target: $10 t
 
 | Run | When | Typical cost |
 |---|---|---|
-| Changed plugins, 1 run per case, plugin only | each PR that touches `plugins/` or `evals/` | $1 to $4 (capped at $4 per plugin) |
-| One plugin, with and without, 1 run each | Mondays, rotating | $4 to $10 (capped at $12) |
+| Changed plugins, 1 run per case, plugin only | each PR that touches `plugins/` or `evals/` | $1 to $6 |
+| One plugin, with and without, 1 run each | Mondays, rotating | $4 to $12 |
+
+Each plugin's run is capped at $0.60 per agent run (cases × runs × arms).
 
 Set a monthly spend limit (about $80) on the API key in the Claude Console as a backstop.
 Evals report, they don't block merges: agent runs vary, so watch the trend across weeks.

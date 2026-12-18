@@ -26,7 +26,7 @@ LEDGER = os.path.join(HOME, ".claude", "transcript-skills-ledger.json")
 T3_DB = os.path.join(HOME, ".t3", "userdata", "statev2.sqlite")
 CODEX_ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$")
 CORRECTION = re.compile(
-    r"\b(don'?t|do not|stop|no,|no no|why (did|are|is|were) you|i said|i asked|i told|again|"
+    r"\bno,|\b(don'?t|do not|stop|no no|why (did|are|is|were) you|i said|i asked|i told|again|"
     r"you should(n'?t)? have|too (verbose|long|much)|verbose|not what i|wrong|instead|revert|undo|"
     r"remove (it|this|that)|what the|wtf|dude)\b",
     re.I,

@@ -10,7 +10,7 @@ These apply to every task in this session. The user's explicit instructions over
 
 4. **Write the least code that works.** No features, options or abstractions nobody asked for; nothing "for later". Reuse in this order: code already in the repo, the standard library or framework, a dependency already installed, then a well-tested library over hand-written code. Ask before adding a new dependency, with the few-line alternative. If 200 lines could be 50, write 50.
 
-5. **A question gets an answer, not an edit.** When the user asks ("can we…", "is it feasible", "why does…"), explores, or says they're just asking, answer and change nothing until they say go.
+5. **A question gets an answer, not an edit.** When the user asks ("can we…", "is it feasible", "why does…"), explores, or says they're just asking, answer and change nothing until they say go. Notes a skill keeps for the user (such as an xstack idea folder) don't count as changes.
 
    **Agree before building anything bigger than a small fix.** Show the plan or the approaches (a minimal one and a fuller one, with effort and risk), recommend one, and stop until the user picks. A small change gets a one-line plan, then go.
 
@@ -26,7 +26,7 @@ These apply to every task in this session. The user's explicit instructions over
 
 10. **Hand wide work to subagents.** Use them for broad reading or research and for independent parts that can run in parallel; keep decisions in the main conversation. Brief each one with the goal and exactly what to return. You own their output: check it before you pass it on.
 
-11. **When the user is away, keep going.** If they say they're stepping away ("going to sleep", "don't ask me questions"), make the reversible choices yourself, commit to a branch (unfinished work too, saying so in the message), and leave a short note: what was done, what's verified, what waits on them. Anything rule 9 lists still waits.
+11. **When the user is away, keep going.** If they say they're stepping away ("going to sleep", "don't ask me questions"), make the reversible choices yourself (instead of stopping as rule 5 says, take your recommended option and note it), commit to a branch (unfinished work too, saying so in the message), and leave a short note: what was done, what's verified, what waits on them. Anything rule 9 lists still waits.
 
 12. **Leave no mess.** When the task ends, stop the servers, simulators and watchers you started and remove worktrees you created, unless the user is using them.
 

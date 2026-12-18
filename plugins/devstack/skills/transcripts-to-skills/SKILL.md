@@ -64,7 +64,7 @@ Skills that models write for themselves often don't help (in published benchmark
 
 - **Each kept correction becomes an eval case** in the plugin's `evals/<case>/case.yaml`: the situation rebuilt as a small synthetic fixture (never the user's real data), the kind of prompt that triggered the mistake, and graders that fail on the mistake (e.g. `tool_used: Edit` with `max: 0` when the user had only asked a question; `regex` with `match: not_contains` for a banned phrase). Copy the layout of an existing case in that plugin.
 - **Put the lesson in its strongest form:** a script, hook or CI check if it can be enforced; else a line in the skill (or `rules/RULES.md` when it applies everywhere); never only a note. If a lesson already written down comes back, strengthen it instead of repeating it.
-- **Run the new cases with and without the plugin** (`claude plugin eval plugins/<plugin> --case '<case>' --runs 1 --no-publish`, add `--scaffold` when the case has a setup script) and paste the score and delta into the PR. A skill that scores no better than without it, at a higher token cost, doesn't ship.
+- **Run the new cases with and without the plugin** (`claude plugin eval plugins/<plugin> --case '<case>' --allow-tools Edit Write Bash --runs 1 --no-publish`, add `--scaffold` when the case has a setup script) and paste the score and delta into the PR. A skill that scores no better than without it, at a higher token cost, doesn't ship.
 
 ## 6. Privacy check (the skills repo may be public)
 

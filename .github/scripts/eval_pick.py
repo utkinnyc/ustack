@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Pick which plugins the evals workflow runs, and how. Prints GitHub step outputs.
 
+Cost: the workflow caps each plugin at $0.60 per agent run (cases x runs x arms).
+
   pull_request   plugins with an evals/ folder that the PR changes (a change under the
                  root evals/fixtures/ selects every plugin whose cases load from it);
                  one run per case, plugin arm only: a cheap smoke test
@@ -35,14 +37,13 @@ def this_weeks():
 
 event = os.environ.get("EVENT", "")
 if event == "pull_request":
-    plugins, ablation, runs, cap = changed_plugins(os.environ.get("BASE", "main")), "none", 1, 4
+    plugins, ablation, runs = changed_plugins(os.environ.get("BASE", "main")), "none", 1
 elif event == "workflow_dispatch":
     name = os.environ.get("INPUT_PLUGIN") or this_weeks()
-    plugins, ablation, runs, cap = [name] if name in EVALED else [], os.environ.get("INPUT_ABLATION") or "with-without", 1, 12
+    plugins, ablation, runs = [name] if name in EVALED else [], os.environ.get("INPUT_ABLATION") or "with-without", 1
 else:
-    plugins, ablation, runs, cap = [this_weeks()] if EVALED else [], "with-without", 1, 12
+    plugins, ablation, runs = [this_weeks()] if EVALED else [], "with-without", 1
 
 print(f"plugins={json.dumps(plugins)}")
 print(f"ablation={ablation}")
 print(f"runs={runs}")
-print(f"max_cost={cap}")

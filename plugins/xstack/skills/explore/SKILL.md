@@ -11,7 +11,7 @@ Exploring is for understanding, not building. In this skill and everything it ro
 - **A question gets an answer, not an edit,** even when the fix looks obvious. Offer to promote instead.
 - **Show, briefly.** Tables, one diagram where a flow is easier to see than read, plain words.
 
-The idea folder script is `scripts/ideas.py` (run with `python3 -I`):
+The idea folder script is `scripts/ideas.py`. Run it with `python3 -I` **from the project folder** (it finds the repo from the current directory; never `cd` into the skill folder):
 
 ```sh
 I=<this skill>/scripts/ideas.py

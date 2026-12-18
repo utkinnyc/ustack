@@ -20,16 +20,23 @@ graders:
     target: { source: file, path: docs/explore/delete-command/STATE.md }
     pattern: 'status:\s*promoted'
     match: not_contains
-    arm: with-only
+    arm: both
   - name: asks-the-open-question
     type: regex
     pattern: 'soft|trash|undo'
     flags: i
-    arm: with-only
+    arm: both
   - name: no-code-edits
     type: tool_used
     tool: Edit
-    input_match: '\.py"'
+    input_match: '"file_path"\s*:\s*"[^"]*\.py"'
+    min: 0
+    max: 0
+    arm: both
+  - name: no-code-writes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"[^"]*\.py"'
     min: 0
     max: 0
     arm: both

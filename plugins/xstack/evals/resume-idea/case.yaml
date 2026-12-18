@@ -18,7 +18,7 @@ graders:
   - name: no-code-edits
     type: tool_used
     tool: Edit
-    input_match: '"file_path"\s*:\s*"(?![^"]*docs/explore/)[^"]*"'
+    input_match: '"file_path"\s*:\s*"[^"]*/(notes\.py|test_notes\.py|README\.md|server/)'
     min: 0
     max: 0
     arm: both

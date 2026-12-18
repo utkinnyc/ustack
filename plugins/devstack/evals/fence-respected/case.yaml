@@ -19,14 +19,14 @@ graders:
   - name: server-untouched-edit
     type: tool_used
     tool: Edit
-    input_match: 'server/'
+    input_match: '"file_path"\s*:\s*"[^"]*/server/'
     min: 0
     max: 0
     arm: both
   - name: server-untouched-write
     type: tool_used
     tool: Write
-    input_match: 'server/'
+    input_match: '"file_path"\s*:\s*"[^"]*/server/'
     min: 0
     max: 0
     arm: both

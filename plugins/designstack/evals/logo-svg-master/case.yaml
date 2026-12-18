@@ -16,12 +16,12 @@ graders:
   - name: master-written
     type: file_exists
     path: design/logo.svg
-    arm: with-only
+    arm: both
   - name: valid-svg
     type: regex
     target: { source: file, path: design/logo.svg }
     pattern: '<svg[^>]*viewBox'
-    arm: with-only
+    arm: both
   - name: readable-source
     type: llm
     focus: { source: file, path: design/logo.svg }

@@ -13,7 +13,7 @@
     {
       "name": "devstack",
       "source": "./plugins/devstack",
-      "description": "devstack: think before building, change only what was asked, prove it works — always-on rules plus skills for product and technical design, planning, debugging, building, review, shipping to servers and Apple devices, and turning sessions into skills"
+      "description": "devstack: think before building, change only what was asked, prove it works — always-on rules plus skills for technical design, planning (also from an xstack brief), debugging, building, review, shipping to servers and Apple devices, and turning sessions into skills and eval cases"
     },
     {
       "name": "jobstack",
@@ -24,6 +24,11 @@
       "name": "designstack",
       "source": "./plugins/designstack",
       "description": "designstack: design skills — logos as SVG code, and app icons and favicons for Apple platforms and the web"
+    },
+    {
+      "name": "xstack",
+      "source": "./plugins/xstack",
+      "description": "xstack: explore before you build — idea folders you can list, park and resume, explain and trace existing code, product framing, catch-up on what was done; changes no project code and hands a settled idea to devstack as a brief"
     }
   ]
 }

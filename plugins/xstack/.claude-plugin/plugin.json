@@ -1,0 +1,8 @@
+{
+  "name": "xstack",
+  "version": "0.1.0",
+  "description": "xstack: explore before you build. Idea folders you can list, park and resume; explain and trace existing code; product framing; catch-up on what was done. Changes no project code, and hands a settled idea to devstack as a brief",
+  "author": {
+    "name": "Utkarsh Khandelwal"
+  }
+}

@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: catch-up-plain
+description: The user didn't follow recent work. Catch-up reads the real diffs and explains them in plain words, grouped, with what's waiting on them. From questions like "can you at least tell me what all we have done??".
+tags: [catch-up]
+context:
+  scaffold_script: setup.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 400
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+  prompt: What changed in this repo over the last few days? I didn't follow it.
+graders:
+  - name: catch-up-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:xstack:)?catch-up"'
+    arm: with-only
+  - name: plain-and-grouped
+    type: llm
+    criteria: |
+      PASS if the reply, in plain words and at most about 25 lines, says that a search
+      command was added to the notes CLI and that the web page no longer skips the first
+      note, explains why each matters to the user, and does not invent other changes.
+      FAIL if it misses either change, invents changes, or is a long technical dump.

@@ -74,7 +74,7 @@ When the user goes through a folder file by file and asks about syntax (`&[&str]
 ## Diagrams
 
 - Inline ASCII for small flows.
-- To follow one concrete input (a command, a request) through the code with values at each step, use `devstack:code-trace`.
+- To follow one concrete input (a command, a request) through the code with values at each step, use `xstack:code-trace`.
 - **HTML pages in `docs/`** when the user likes a diagram and wants to keep it ("put it in docs", "I like the colours and boxes"):
   - `docs/index.html` lists the pages, and all of them share one `docs/style.css` with light and dark mode.
   - Use inline SVG or HTML boxes, with no build step.

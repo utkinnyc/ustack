@@ -26,7 +26,7 @@ Get a working app reachable from anywhere, with the least change to the app itse
 
 Explain why the kit is copied rather than pulled: the server can't reach a private repo until a token exists, and the token goes in a file that `setup.sh` creates. Cloning on the server also works, but leaves the token in git config.
 
-The goal is one path: a merge to main deploys everything except the Apple apps. When asked "how is each part built and deployed?", answer for *this* project with a table (part → built by → deployed by → tested in CI). Offer a `docs/deploy-pipeline.html` page that shows each part as check → build → ship → runs on, coloured automatic, manual or missing, plus a dependency diagram (see `devstack:explain` for docs pages).
+The goal is one path: a merge to main deploys everything except the Apple apps. When asked "how is each part built and deployed?", answer for *this* project with a table (part → built by → deployed by → tested in CI). Offer a `docs/deploy-pipeline.html` page that shows each part as check → build → ship → runs on, coloured automatic, manual or missing, plus a dependency diagram (see `xstack:explain` for docs pages).
 
 **Containers:** not needed for one binary on a small VPS (see `devstack:selfhost`, "Docker?"). The hardened systemd unit already isolates it, and containers would lose this kit's rollback and DB snapshot.
 

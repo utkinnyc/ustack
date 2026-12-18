@@ -16,11 +16,23 @@ To pick up updates, run `/plugin marketplace update ustack`.
 | Plugin | What it does |
 |---|---|
 | [fitstack](plugins/fitstack/) | A training partner that plans your next workout from your logs, Strava and goals. |
+| [xstack](plugins/xstack/) | Explore before you build: idea folders you can park and resume, explain and trace existing code, catch-up on what was done. Changes no code; hands a settled idea to devstack. |
 | [devstack](plugins/devstack/) | Think before building, change only what was asked, prove it works: always-on rules plus skills from design to shipping. |
 | [jobstack](plugins/jobstack/) | Tailors your existing resume to a job description: fit check and suggested edits. |
 | [designstack](plugins/designstack/) | Logos as SVG code, exported to app icons and favicons for Apple and the web. |
 
 Each plugin's README covers its setup and skills.
+
+```
+ xstack: explore  ──brief.md──►  devstack: plan → build → review → ship
+ (ideas, existing code)          (changes code)
+```
+
+## How the plugins get better
+
+Corrections from real sessions become eval cases; evals run on every PR and weekly against
+plain Claude; lessons go into a check or a rule, and anything that shows no gain gets cut.
+See [docs/improving.md](docs/improving.md).
 
 ## Contributing
 

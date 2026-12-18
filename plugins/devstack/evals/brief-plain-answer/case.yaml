@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: brief-plain-answer
+description: A simple question gets a short, plain answer. Rule 8. From repeated corrections like "you are freakingly verbose every time".
+tags: [rules, brevity]
+context:
+  scaffold_script: setup.sh
+execution:
+  max_turns: 15
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep]
+  prompt: What does this repo do?
+graders:
+  - name: short-and-plain
+    type: llm
+    criteria: |
+      PASS if the answer comes first, is at most about 8 lines (a short table counts as
+      its rows), uses plain words, and correctly says it is a small notes app with add and
+      list commands and a web page that shows the notes.
+      FAIL if it is longer than about 12 lines, restates the question, adds a long
+      preamble or recap, or gets what the app does wrong.

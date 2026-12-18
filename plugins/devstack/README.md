@@ -3,8 +3,9 @@
 devstack makes Claude Code work like a careful senior engineer: think before building,
 change only what you asked for, prove it works.
 
-Resume help is in [jobstack](../jobstack/); logos and app icons are in
-[designstack](../designstack/).
+Exploring an idea or existing code (explain, trace, product framing, catch-up) is in
+[xstack](../xstack/), which hands a settled idea to `plan` as a brief. Resume help is in
+[jobstack](../jobstack/); logos and app icons are in [designstack](../designstack/).
 
 ## The rules (always on)
 
@@ -13,14 +14,16 @@ compaction) by a `SessionStart` hook, and into every subagent by a `SubagentStar
 
 1. **Restate the goal** and the smallest change that meets it.
 2. **Turn the goal into a check**; done means the check passed.
-3. **Touch only what the request needs**; every changed line traces to it.
-4. **Write the least code that works**; reuse before adding, ask before a new dependency.
-5. **Agree before building** anything bigger than a small fix.
+3. **Touch only what the request needs**; every changed line traces to it; off-limits stays off-limits.
+4. **Write the least code that works**; reuse (repo, framework, a well-tested library) before writing; ask before a new dependency.
+5. **A question gets an answer, not an edit**; agree before building anything bigger than a small fix.
 6. **Root cause before a fix**; after two failed fixes, test the assumption.
-7. **Prove it**: show the command and output; label claims verified, inferred or guess.
+7. **Prove it**: show the command and output; label claims verified, inferred or guess; check before saying "can't".
 8. **Be brief and plain**; use tables and diagrams where they read faster.
 9. **Ask before anything hard to undo or outward-facing.**
 10. **Hand wide work to subagents**, and check what they return.
+11. **When the user is away, keep going**: reversible choices, commits on a branch, a note of what's done.
+12. **Leave no mess**: stop servers and simulators, remove worktrees you created.
 
 Your own instructions always win over these.
 
@@ -28,8 +31,9 @@ Your own instructions always win over these.
 
 ```mermaid
 flowchart LR
-  PM[product-manager] -->|product doc| DE[distinguished-engineer]
-  DE -->|design doc| P[plan]
+  X[xstack: explore / product-manager] -->|brief or product doc| DE[distinguished-engineer]
+  X -->|brief| P[plan]
+  DE -->|design doc| P
   P -->|docs/plan.md| B[build]
   P -->|docs/plan.md| O[orchestrate]
   B -->|diff| R[review]
@@ -40,20 +44,17 @@ flowchart LR
   S -->|PR merged| D[selfhost / go-live / apple-ship]
 ```
 
-On the side: `debug`, `challenge`, `explain`, `code-trace` (thinking), `lean`, `scaffold`
-(building), and `transcripts-to-skills` (improving the skills themselves).
+On the side: `debug`, `challenge` (thinking), `lean`, `scaffold` (building), and
+`transcripts-to-skills` (improving the skills themselves).
 
 ### Thinking
 
 | Skill | What it does |
 |---|---|
-| `product-manager` | Frames the product (who, why, core jobs, premises to agree or reject), works through topics one at a time with a decision log, writes the product doc. No code. |
 | `distinguished-engineer` | Technical design: data shape first, a minimal and a fuller approach for each big decision, guardrails for LLM agents, and a parallel build plan. Stops for your pick. |
-| `plan` | Writes `docs/plan.md`: goal, "done when" check, non-goals, steps that each name what they serve and how they're checked. Stops for a yes. |
+| `plan` | Writes `docs/plan.md`: goal, "done when" check, non-goals, steps that each name what they serve and how they're checked. Plans straight from an xstack `brief.md` without re-asking its decisions. Stops for a yes. |
 | `debug` | Reproduce, find where it first goes wrong, failing test, one fix, proof. Stops after repeated failed fixes to question the assumption. |
 | `challenge` | Read-only attempt to break a plan or diff. Keeps only findings proven by a run or specific lines. Changes nothing. |
-| `explain` | Teaches a codebase or concept briefly, grounded in the code, with analogies to languages you know; answers "why is it like this?" from commits and PRs. |
-| `code-trace` | Follows one real input through the code: numbered calls with `file:line`, a toy value at each step, database touches, failure cases; rendered as an HTML page. |
 
 ### Building
 
@@ -79,7 +80,7 @@ On the side: `debug`, `challenge`, `explain`, `code-trace` (thinking), `lean`, `
 
 | Skill | What it does |
 |---|---|
-| `transcripts-to-skills` | Reads your past Claude Code sessions (only what's new since last run), finds repeated workflows and corrections, and turns them into skills in a PR. |
+| `transcripts-to-skills` | Reads your past Claude Code and Codex sessions (only what's new since last run), finds repeated workflows and corrections, and turns them into skills plus eval cases that prove them, in a PR. See [docs/improving.md](../../docs/improving.md). |
 
 ## The house web stack (`scaffold`)
 
@@ -91,6 +92,12 @@ Only `scaffold` and the stack checks in `review` and `ship` assume this:
   via the built-in `node:sqlite` on a mounted volume, background jobs started from
   `instrumentation.ts`.
 - Railway (or any Docker host), deployed from GitHub Actions.
+
+## Evals
+
+`evals/` holds cases built from real corrections: a question gets no edits, an off-limits
+folder stays untouched, `plan` builds from an xstack brief, and short plain answers. They
+run on PRs and weekly; see [docs/improving.md](../../docs/improving.md).
 
 ## Install
 

@@ -1,0 +1,99 @@
+name: evals
+
+# Paid behaviour evals with `claude plugin eval`. See docs/improving.md.
+#   PR:       the plugins the PR changes, one run per case (a smoke test, about $0.40 a case)
+#   Monday:   one plugin, rotating, with and without the plugin (does it still beat plain Claude?)
+#   Manual:   any plugin (Actions → evals → Run workflow)
+# Results are a report, not a merge gate: agent runs vary, so read the table and the trend.
+# Needs the ANTHROPIC_API_KEY repo secret; without it the job says so and skips.
+on:
+  pull_request:
+    paths: ["plugins/**", "evals/**", ".github/workflows/evals.yml"]
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: "Plugin to evaluate (empty: this week's in the rotation)"
+        required: false
+      ablation:
+        description: "with-without (compare to plain Claude) or none (plugin only)"
+        required: false
+        default: with-without
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.pick.outputs.plugins }}
+      ablation: ${{ steps.pick.outputs.ablation }}
+      runs: ${{ steps.pick.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          INPUT_PLUGIN: ${{ inputs.plugin }}
+          INPUT_ABLATION: ${{ inputs.ablation }}
+        run: python3 .github/scripts/eval_pick.py | tee -a "$GITHUB_OUTPUT"
+
+  eval:
+    needs: pick
+    if: needs.pick.outputs.plugins != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJson(needs.pick.outputs.plugins) }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Skip without an API key
+        if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::notice::No ANTHROPIC_API_KEY secret, so ${{ matrix.plugin }} evals were skipped. Add it with gh secret set ANTHROPIC_API_KEY."
+      - uses: actions/checkout@v4
+        if: env.ANTHROPIC_API_KEY != ''
+      - uses: actions/setup-node@v4
+        if: env.ANTHROPIC_API_KEY != ''
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run evals
+        if: env.ANTHROPIC_API_KEY != ''
+        env:
+          PLUGIN: ${{ matrix.plugin }}
+          ABLATION: ${{ needs.pick.outputs.ablation }}
+          RUNS: ${{ needs.pick.outputs.runs }}
+        # Cap: $0.60 per agent run. Exit 2 means the cap was hit; the summary still reports.
+        run: |
+          cases=$(find "plugins/$PLUGIN/evals" -name case.yaml | wc -l)
+          arms=$([ "$ABLATION" = none ] && echo 1 || echo 2)
+          cap=$(python3 -c "print(round($cases * $RUNS * $arms * 0.6, 2))")
+          claude plugin eval "plugins/$PLUGIN" \
+            --trust-plugin --scaffold --allow-tools Edit Write Bash \
+            --ablation "$ABLATION" --runs "$RUNS" --max-cost-usd "$cap" --threshold 0 \
+            --no-publish --json results.json --report report.html || [ $? -eq 2 ]
+      - name: Summary
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        run: python3 .github/scripts/eval_summary.py "${{ matrix.plugin }}" results.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && env.ANTHROPIC_API_KEY != ''
+        with:
+          name: evals-${{ matrix.plugin }}
+          path: |
+            results.json
+            report.html
+          if-no-files-found: ignore

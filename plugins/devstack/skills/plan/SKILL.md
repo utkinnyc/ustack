@@ -11,6 +11,8 @@ Turn a request into a plan the user can approve or correct in under a minute. Wr
 
 Read the README, the manifest (`package.json`, `Cargo.toml`, `pyproject.toml`, `Package.swift`, …) and the files the request obviously touches. Cite what you found as `path:line`. No exploratory sweeps. If `devstack:distinguished-engineer` already produced a design doc, plan from it.
 
+**From an xstack brief.** If the user points at an idea or a `brief.md` (from `xstack:explore`, usually `docs/explore/<idea>/brief.md` or `~/ideas/<idea>/brief.md`), plan from it: copy its goal, "done when" and non-goals, treat its decisions as settled (don't re-ask them), and read its `findings.md` instead of re-exploring. Put the brief's path under the title in `docs/plan.md`. If the brief still has open questions, send the user back to promote it first.
+
 If the change is small (one file, obvious approach), skip the file: give a one-line plan and its check in chat, and hand to `devstack:build`.
 
 ## 2. Write `docs/plan.md`

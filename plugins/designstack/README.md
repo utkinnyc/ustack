@@ -36,3 +36,8 @@ icons.
 |---|---|
 | `logo` | Pins down the idea, explores 2–3 concepts, draws a hand-written SVG master with mono and inverse variants, and checks it at every size. |
 | `app-icons` | Exports the logo to every Apple asset catalog, Liquid Glass layers and the web favicon set with a checked-in script, then builds and checks them. |
+
+## Evals
+
+`evals/` checks that `logo` writes a small, hand-editable SVG master at `design/logo.svg`. See
+[docs/improving.md](../../docs/improving.md).

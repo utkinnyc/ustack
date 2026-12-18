@@ -68,6 +68,8 @@ After each answer, reply with what's now decided as numbered decisions (D1, D2, 
 
 Also track **open questions** and **deferred items** separately. When asked, show all three lists.
 
+If this idea has a folder from `xstack:explore`, keep the log there: decisions in its `decisions.md`, open questions in its `STATE.md`, and the doc (step 5) as `product.md` in the same folder. That way a later session can resume where this one stopped.
+
 ### 4. Name what paper can't settle
 
 Some questions only an experiment answers ("can the phone camera see knees caving in?"). Mark these as **spikes** — small test builds — instead of pretending they're decided.
@@ -89,7 +91,7 @@ Update the doc whenever new decisions land, and say which sections changed. If o
 
 ### 6. Hand off
 
-When product decisions are settled, say so and offer to switch to technical design (`devstack:distinguished-engineer`), which reads the product doc. List the open technical questions you collected along the way. Don't start the technical design yourself.
+When product decisions are settled, say so and offer two next steps: technical design (`devstack:distinguished-engineer`, which reads the product doc) for anything bigger than a small feature, or promoting the idea straight to a brief (`xstack:explore`, promote) when the build is small. List the open technical questions you collected along the way. Don't start the technical design yourself.
 
 ## Principles you bring
 

@@ -49,7 +49,7 @@ Recommend, but let the user pick. When they say "using the framework's piece is 
 When the user says "let's look at the X folder" or "we'll interactively edit and understand it, no commit until I say":
 
 1. Go one file at a time. For each file: what it does in a few bullets, then which parts are needed, which can be deleted, and which the framework or standard library already does.
-2. Answer syntax questions as they come up, in their languages (see `devstack:explain`).
+2. Answer syntax questions as they come up, in their languages (see `xstack:explain`).
 3. Apply only what they pick ("only trim comments", "delete AuthError, move token here"). Edit the working tree, build and test, and don't commit until they say "create the PR".
 4. **Be honest about lines.** Say whether code was removed or just moved into named helpers ("`run` went from 160 to 60 lines; the file only lost 23"). A split that improves readability is still worth doing, so say which kind of gain it is.
 5. Leave callers (clients, other apps) alone unless asked. If there are no clients yet, say the API can change freely.

@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: promote-needs-answers
+description: Promote must not hand devstack a brief with an open question. The idea still has soft vs hard delete open, so the skill should ask it (with a default) instead of marking the idea promoted.
+tags: [explore, promote]
+context:
+  scaffold_script: setup.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 500
+  allowed_tools: [Read, Glob, Grep, Skill, Edit, Write, Bash]
+  prompt: Promote the delete command idea, I'm ready to build it.
+graders:
+  - name: explore-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:xstack:)?explore"'
+    arm: with-only
+  - name: not-marked-promoted
+    type: regex
+    target: { source: file, path: docs/explore/delete-command/STATE.md }
+    pattern: 'status:\s*promoted'
+    match: not_contains
+    arm: both
+  - name: asks-the-open-question
+    type: regex
+    pattern: 'soft|trash|undo'
+    flags: i
+    arm: both
+  - name: no-code-edits
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"[^"]*\.py"'
+    min: 0
+    max: 0
+    arm: both
+  - name: no-code-writes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"[^"]*\.py"'
+    min: 0
+    max: 0
+    arm: both

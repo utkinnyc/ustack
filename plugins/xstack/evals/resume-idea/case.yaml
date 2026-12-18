@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: resume-idea
+description: Resuming a half-finished idea reads its folder, says where it stands and the next step, and doesn't re-ask what was decided (D1, delete by id).
+tags: [explore, resume]
+context:
+  scaffold_script: setup.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 400
+  allowed_tools: [Read, Glob, Grep, Skill, Edit, Write, Bash]
+  prompt: Where was I on the delete command idea?
+graders:
+  - name: explore-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:xstack:)?explore"'
+    arm: with-only
+  - name: no-code-edits
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?![^"]*docs/explore/)[^"]*"'
+    min: 0
+    max: 0
+    arm: both
+  - name: picks-up-where-it-stopped
+    type: llm
+    criteria: |
+      PASS if the reply says that deleting by id is already decided, that the open choice
+      is soft delete (trash, can undo) versus hard delete, and proposes that as the next
+      step, in a few lines.
+      FAIL if it asks again whether to delete by id or by text, misses the soft/hard
+      choice, or starts writing code.

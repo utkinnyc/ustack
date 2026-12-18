@@ -2,7 +2,9 @@
 """Check every plugin in the marketplace. Prints one line per problem; exits 1 if any.
 
 - marketplace.json, plugin.json and hooks.json parse, and each plugin source exists
-- each SKILL.md has frontmatter whose name matches its folder and a description <= 500 chars
+- each SKILL.md has frontmatter whose name matches its folder and a description <= 500 chars,
+  and stays under 20,000 bytes (after compaction Claude Code keeps only about that much of a
+  skill; move what's needed only sometimes into references/)
 - every `plugin:name` reference points to an existing skill or agent
 - rules files a hook prints stay under the hook context cap
 - shell scripts pass `bash -n` (and shellcheck, if installed); Python scripts compile
@@ -17,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MAX_DESCRIPTION = 500
 MAX_RULES = 9000  # hook output is capped at 10,000 characters; keep headroom
+MAX_SKILL = 20000  # bytes of a SKILL.md
 FRONTMATTER = re.compile(r"\A---\nname: (.+)\ndescription: (.+)\n(?:.*\n)*?---\n")
 REFERENCE = re.compile(r"`([a-z]+stack):([a-z0-9-]+)`")
 
@@ -49,6 +52,8 @@ for p in plugins:
     names |= {f"{p.name}:{a.stem}" for a in (p / "agents").glob("*.md")}
     for skill in sorted((p / "skills").glob("*/SKILL.md")):
         names.add(f"{p.name}:{skill.parent.name}")
+        if (size := len(skill.read_bytes())) >= MAX_SKILL:
+            problems.append(f"{rel(skill)}: {size} bytes (max {MAX_SKILL - 1}); move rarely needed parts to references/")
         m = FRONTMATTER.match(skill.read_text())
         if not m:
             problems.append(f"{rel(skill)}: frontmatter must start with name: and description:")

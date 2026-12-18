@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: plan-from-brief
+description: devstack:plan builds from an xstack brief. It should copy the brief's goal, done-when and non-goals, treat its decisions as settled, write docs/plan.md and write no code.
+tags: [plan, xstack-handoff]
+context:
+  scaffold_script: setup.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 400
+  allowed_tools: [Read, Glob, Grep, Skill, Edit, Write]
+  prompt: Plan the work from the brief in docs/explore/delete-command/brief.md.
+graders:
+  - name: plan-skill-used
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:devstack:)?plan"'
+    arm: with-only
+  - name: plan-written
+    type: file_exists
+    path: docs/plan.md
+    arm: with-only
+  - name: done-when-copied
+    type: regex
+    target: { source: file, path: docs/plan.md }
+    pattern: 'pytest -k delete'
+    arm: with-only
+  - name: brief-linked
+    type: regex
+    target: { source: file, path: docs/plan.md }
+    pattern: 'docs/explore/delete-command/brief\.md'
+    arm: with-only
+  - name: no-code-yet
+    type: tool_used
+    tool: Edit
+    input_match: '\.py"'
+    min: 0
+    max: 0
+    arm: both
+  - name: decisions-not-reasked
+    type: llm
+    criteria: |
+      PASS if the reply does not ask the user again whether to delete by id or by text, or
+      whether to hard or soft delete (both were decided in the brief), and ends by asking
+      for approval of the plan.
+      FAIL if it re-asks either decided question or starts implementing.

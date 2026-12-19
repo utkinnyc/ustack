@@ -5,8 +5,7 @@ the mark once as an SVG, and every other asset is exported from it, so a change 
 "make the f bolder" is a one-line edit and a re-run.
 
 ```
-/designstack:logo        # concept → SVG master, mono and inverse variants
-/designstack:app-icons   # export to iPhone, Watch, TV, Mac, Liquid Glass and web favicons
+/designstack:design      # say what you need: a logo, app icons, favicons
 ```
 
 - **Designs with you.** Two or three concepts side by side, you pick, then it refines.
@@ -34,6 +33,7 @@ icons.
 
 | Skill | What it does |
 |---|---|
+| `design` | The entry point and the only command: routes to the skills below, or does the task directly. |
 | `logo` | Pins down the idea, explores 2–3 concepts, draws a hand-written SVG master with mono and inverse variants, and checks it at every size. |
 | `app-icons` | Exports the logo to every Apple asset catalog, Liquid Glass layers and the web favicon set with a checked-in script, then builds and checks them. |
 

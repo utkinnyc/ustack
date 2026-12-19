@@ -1,6 +1,7 @@
 ---
 name: logo
 description: Design a logo or brand mark with the user — pin down the idea, explore two or three concepts, then draw it as a hand-written SVG master checked into the repo, render it, look at it, and iterate. Produces the mark, an optional wordmark and lockup, and mono variants that the other designstack skills export from. Use when the user asks for a logo, brand mark, wordmark, "make something like X", a symbol for their app or site, or wants to change an existing logo.
+user-invocable: false
 ---
 
 # Logo

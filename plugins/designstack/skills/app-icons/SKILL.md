@@ -1,6 +1,7 @@
 ---
 name: app-icons
 description: Turn a logo into every app icon and favicon a project needs — iPhone/iPad, Apple Watch, Apple TV layered icons and Top Shelf images, macOS, Liquid Glass `.icon` files, and the web favicon set and manifest — with a checked-in export script, then build and check them. Use when the user asks for app icons or a favicon, placeholder icons before TestFlight or the App Store, or Xcode/App Store Connect complains about a missing icon or Top Shelf image.
+user-invocable: false
 ---
 
 # App icons

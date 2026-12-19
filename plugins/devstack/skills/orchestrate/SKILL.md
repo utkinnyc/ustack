@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: devstack's entry point. Loads the devstack rules, routes the task to the right devstack skill (prod-deploy, apple-testflight, apple-dev-installs, transcripts-to-skills) or does it directly under the rules, and runs a plan with independent parts as parallel agents in git worktrees. Use at the start of any software task (coding, debugging, deploying, releasing), or when the user says /devstack, "orchestrate", "run these in parallel" or "what order should I merge".
+description: devstack's entry point. Loads the devstack rules, routes the task to the right devstack skill (prod-deploy, apple-testflight, apple-dev-installs, transcripts-to-skills) or does it directly under the rules, and runs a plan with independent parts as parallel agents in git worktrees. Use at the start of any software task (coding, debugging, deploying, releasing), or when the user says /devstack:orchestrate, "orchestrate", "run these in parallel" or "what order should I merge".
 ---
 
 # Orchestrate
@@ -35,9 +35,9 @@ A task can need more than one, e.g. a feature and then its deploy: run them in t
    - Run the checks after each merge, so a failure points at one branch.
    - Lockfile conflicts: keep both sides' dependencies and regenerate the lock.
 4. **Integration gate:** one end-to-end test of the whole, with fakes for paid services. Ask before any real paid run.
-5. **Stacked PRs:** turn on `gh api -X PATCH repos/<owner>/<repo> -f delete_branch_on_merge=true` first, or a child merged after its parent lands in the parent's dead branch instead of `main`.
-6. **Clean up:** once a branch is merged or pushed, move any git-ignored local state (`.env`, local data) back to the main checkout, then `git worktree remove` and `git worktree prune`.
+5. **Stacked PRs:** before merging a child PR, check its base (`gh pr view <n> --json baseRefName`). If its parent already merged, point it at `main` (`gh pr edit <n> --base main`) or rebase it; otherwise it merges into the parent's dead branch.
+6. **Clean up** the worktrees you made, once their branches are merged: list any git-ignored files in them (`.env`, local data) and ask before moving or deleting them, never overwriting a file in the main checkout. Then `git worktree remove` and `git worktree prune`. Leave worktrees you didn't make alone.
 
 ## Subagents
 
-In Claude Code, devstack's `SubagentStart` hook gives every subagent the rules. Where there is no such hook (e.g. Codex), start each brief with: "Follow `<absolute path to>/rules/RULES.md`. Where it says to ask the user, report back to me instead." The brief's shape is RULES #11.
+devstack's `SubagentStart` hook gives subagents the rules (Claude Code, and Codex once its hooks are trusted). When you can't confirm it runs, start each brief with: "Follow `<absolute path to>/rules/RULES.md`. Where it says to ask the user, report back to me instead." The brief's shape is RULES #11. Install devstack as a whole plugin: the skills reach the rules by relative path.

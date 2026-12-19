@@ -17,14 +17,14 @@ To pick up updates, run `/plugin marketplace update ustack`.
 |---|---|
 | [fitstack](plugins/fitstack/) | A training partner that plans your next workout from your logs, Strava and goals. |
 | [xstack](plugins/xstack/) | Explore before you build: idea folders you can park and resume, explain and trace existing code, catch-up on what was done. Changes no code; hands a settled idea to devstack. |
-| [devstack](plugins/devstack/) | Think before building, change only what was asked, prove it works: always-on rules plus skills from design to shipping. |
+| [devstack](plugins/devstack/) | Small reversible changes, only what was asked, proof it works: rules for every session and subagent, an `orchestrate` entry point, and skills for deploying, Apple releases and turning repeated work into skills. |
 | [jobstack](plugins/jobstack/) | Tailors your existing resume to a job description: fit check and suggested edits. |
 | [designstack](plugins/designstack/) | Logos as SVG code, exported to app icons and favicons for Apple and the web. |
 
 Each plugin's README covers its setup and skills.
 
 ```
- xstack: explore  ──brief.md──►  devstack: plan → build → review → ship
+ xstack: explore  ──brief.md──►  devstack: orchestrate → change → PR → deploy
  (ideas, existing code)          (changes code)
 ```
 

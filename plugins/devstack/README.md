@@ -1,103 +1,56 @@
 # devstack
 
-devstack makes Claude Code work like a careful senior engineer: think before building,
-change only what you asked for, prove it works.
+devstack makes Claude Code work like a careful senior engineer: small reversible changes,
+only what was asked, proof that it works.
 
 Exploring an idea or existing code (explain, trace, product framing, catch-up) is in
-[xstack](../xstack/), which hands a settled idea to `plan` as a brief. Resume help is in
+[xstack](../xstack/), which hands a settled idea to devstack. Resume help is in
 [jobstack](../jobstack/); logos and app icons are in [designstack](../designstack/).
 
-## The rules (always on)
+## The rules
 
-[rules/RULES.md](rules/RULES.md) is loaded into every session (and after `/clear` or
-compaction) by a `SessionStart` hook, and into every subagent by a `SubagentStart` hook:
+[rules/RULES.md](rules/RULES.md): small isolated PRs, understand before changing, strict
+scope, root cause first, done means verified, layered tests, owning mistakes, brief answers
+with evidence, permission before anything risky, and turning repeated work into rules,
+skills or checks. Your own instructions always win over them.
 
-1. **Restate the goal** and the smallest change that meets it.
-2. **Turn the goal into a check**; done means the check passed.
-3. **Touch only what the request needs**; every changed line traces to it; off-limits stays off-limits.
-4. **Write the least code that works**; reuse (repo, framework, a well-tested library) before writing; ask before a new dependency.
-5. **A question gets an answer, not an edit**; agree before building anything bigger than a small fix.
-6. **Root cause before a fix**; after two failed fixes, test the assumption.
-7. **Prove it**: show the command and output; label claims verified, inferred or guess; check before saying "can't".
-8. **Be brief and plain**; use tables and diagrams where they read faster.
-9. **Ask before anything hard to undo or outward-facing.**
-10. **Hand wide work to subagents**, and check what they return.
-11. **When the user is away, keep going**: reversible choices, commits on a branch, a note of what's done.
-12. **Leave no mess**: stop servers and simulators, remove worktrees you created.
-
-Your own instructions always win over these.
+- **Main session:** `orchestrate` loads them; it is devstack's entry point
+  (`/devstack:orchestrate`).
+- **Subagents:** a `SubagentStart` hook ([hooks/](hooks/)) gives every subagent the rules,
+  telling it to report back instead of asking you.
 
 ## Skills
 
 ```mermaid
 flowchart LR
-  X[xstack: explore / product-manager] -->|brief or product doc| DE[distinguished-engineer]
-  X -->|brief| P[plan]
-  DE -->|design doc| P
-  P -->|docs/plan.md| B[build]
-  P -->|docs/plan.md| O[orchestrate]
-  B -->|diff| R[review]
-  O -->|diff| R
-  V[verify] -.->|control CLI| B
-  V -.->|control CLI| R
-  R --> S[ship]
-  S -->|PR merged| D[prod-deploy / apple-testflight]
+  U[task] --> O[orchestrate: load rules, route, size]
+  O -->|one change| D[direct, one PR]
+  O -->|plan with independent parts| W[parallel worktrees → merge → end-to-end test]
+  O --> PD[prod-deploy]
+  O --> AT[apple-testflight]
+  O --> AI[apple-dev-installs]
+  O --> T[transcripts-to-skills]
 ```
 
-On the side: `debug`, `challenge` (thinking), `lean`, `scaffold` (building), and
-`transcripts-to-skills` (improving the skills themselves).
-
-### Thinking
-
 | Skill | What it does |
 |---|---|
-| `distinguished-engineer` | Technical design: data shape first, a minimal and a fuller approach for each big decision, guardrails for LLM agents, and a parallel build plan. Stops for your pick. |
-| `plan` | Writes `docs/plan.md`: goal, "done when" check, non-goals, steps that each name what they serve and how they're checked. Plans straight from an xstack `brief.md` without re-asking its decisions. Stops for a yes. |
-| `debug` | Reproduce, find where it first goes wrong, failing test, one fix, proof. Stops after repeated failed fixes to question the assumption. |
-| `challenge` | Read-only attempt to break a plan or diff. Keeps only findings proven by a run or specific lines. Changes nothing. |
-
-### Building
-
-| Skill | What it does |
-|---|---|
-| `verify` | Sets up a control CLI (reusing the app's own) and a Feature Map so agents can drive the real app (backend, CLI, web, iOS/watchOS/tvOS, Android) and prove changes work; keeps both current. |
-| `build` | Carries out the approved plan one step at a time: change, run the step's check, tick it off. Stops when the work would go beyond the plan. |
-| `orchestrate` | Runs a big plan as one foundation step plus parallel agents in git worktrees, then merges in dependency order and passes an end-to-end smoke test. |
-| `lean` | Makes a codebase small enough for one developer to read: measures lines, deletes unused code and fakes, uses the framework's own pieces, one test per behaviour, one-line comments, file-by-file trimming sessions. |
-| `scaffold` | Bootstraps a small Next.js web app with the house stack (below) and a private repo. |
-
-### Shipping
-
-| Skill | What it does |
-|---|---|
-| `review` | Trace table (every changed file → the part of the request it serves; reverts what serves none), the "done when" check, the repo's own checks, secrets and dependency checks. |
-| `ship` | Runs `review`, commits only what the change needs, pushes a branch, opens a PR that says why, what and how it was checked. Never merges. |
-| `prod-deploy` | Your VPS and first production deploy: server setup, then a deploy kit where the server pulls CI releases with checksum, health check and rollback. Guide mode (you run server commands) by default; it SSHes in only when you say so. |
+| `orchestrate` | Entry point: loads the rules, routes the task to a skill below or does it directly, and runs a plan with independent parts as parallel agents in git worktrees, merged in dependency order and checked end to end. |
+| `prod-deploy` | Your VPS and its apps through a tested `prod-deploy` CLI: server setup, merge to main = deploy (CI release, the server pulls it, checksum, health check, rollback, DB backups), DNS steps for new domains. Guide mode (you run the commands) by default; hands-on only when you say so. |
 | `apple-dev-installs` | Your iPhone, iPad, Watch, TV and Mac apps onto your own devices from Xcode or the command line: free vs paid account, Developer Mode, pairing, and install failures. |
-| `apple-testflight` | Every platform of your Apple app to TestFlight, then the App Store: paid-account and bundle ID checks, App Store Connect records, a configurable upload script for repeat releases, and fixes for upload failures. |
+| `apple-testflight` | Every platform of your Apple app to TestFlight, then the App Store: paid-account and bundle ID checks, App Store Connect records, a configurable upload script, and fixes for upload failures. |
+| `transcripts-to-skills` | Reads your past Claude Code and Codex sessions (only what's new since the last run), finds what keeps repeating, and turns the parts that generalise into lean skills, rules or checks, with eval cases. Project-specific lessons go to that project's `AGENTS.md`. Changes are left unstaged for you. See [docs/improving.md](../../docs/improving.md). |
 
-### Improving
+## Tools
 
-| Skill | What it does |
-|---|---|
-| `transcripts-to-skills` | Reads your past Claude Code and Codex sessions (only what's new since last run), finds repeated workflows and corrections, and turns them into skills plus eval cases that prove them, in a PR. See [docs/improving.md](../../docs/improving.md). |
-
-## The house web stack (`scaffold`)
-
-Only `scaffold` and the stack checks in `review` and `ship` assume this:
-
-- TypeScript, Next.js (App Router), plain CSS. No Tailwind, shadcn or animations.
-  Server components first, minimal client JS.
-- One container: Node 24 slim image, `next build` with `output: "standalone"`, SQLite
-  via the built-in `node:sqlite` on a mounted volume, background jobs started from
-  `instrumentation.ts`.
-- Railway (or any Docker host), deployed from GitHub Actions.
+The Python tools (`prod-deploy`, `transcripts.py`, the hook) need only Python 3.9+ and its
+standard library. Each folder has a `pyproject.toml` and tests; CI runs them on 3.9 and the
+latest Python with ruff and `mypy --strict` (`.github/workflows/python-tools.yml`).
 
 ## Evals
 
-`evals/` holds cases built from real corrections: a question gets no edits, an off-limits
-folder stays untouched, `plan` builds from an xstack brief, and short plain answers. They
-run on PRs and weekly; see [docs/improving.md](../../docs/improving.md).
+`evals/` holds cases built from real corrections (a question gets no edits, an off-limits
+folder stays untouched, short plain answers). They run on PRs and weekly; see
+[docs/improving.md](../../docs/improving.md).
 
 ## Install
 
@@ -106,9 +59,8 @@ run on PRs and weekly; see [docs/improving.md](../../docs/improving.md).
 /plugin install devstack@ustack
 ```
 
-**Requirements:** [Claude Code](https://claude.com/claude-code), `git`, and the `gh` CLI
-signed in. `scaffold` also needs Node 24 and Docker; its deploy workflow needs a
-`RAILWAY_TOKEN` repo secret. `apple-dev-installs` and `apple-testflight` need Xcode.
+**Requirements:** [Claude Code](https://claude.com/claude-code), `git`, the `gh` CLI signed
+in, and Python 3.9+. `apple-dev-installs` and `apple-testflight` need Xcode. Install the
+whole plugin: the skills reach the rules by relative path.
 
-The rules come with the plugin: disabling devstack in `/plugin` turns them off along with
-its skills.
+Disabling devstack in `/plugin` turns off its rules, hook and skills together.

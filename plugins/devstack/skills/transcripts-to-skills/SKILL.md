@@ -7,19 +7,22 @@ description: Mine the user's past Claude Code and Codex sessions (only what's ne
 
 Turn what the user keeps doing, and keeps correcting, into the smallest lasting fix. Most candidates become nothing, or one line somewhere else; a new skill is the exception.
 
+If `devstack:orchestrate` hasn't run in this session, read `../../rules/RULES.md` (from this skill's folder) first: everything written here follows it.
+
 ## 1. Find what's new
 
 `scripts/transcripts.py` (run with `python3 -I`; `--help` covers every subcommand):
 
 ```sh
 T=<this skill>/scripts/transcripts.py
+START=$(date -u +%Y-%m-%dT%H:%M:%SZ)             # for `mark --upto` at the end
 python3 -I $T list --new                         # sessions with messages not yet processed
 python3 -I $T users <id…> --since ledger         # only what the user typed, since the last run
 python3 -I $T corrections --since ledger > <scratchpad>/corrections.tsv
 python3 -I $T dump <id> --since <ISO> --until <ISO> > <scratchpad>/<topic>.md
 ```
 
-- First run (no ledger): read everything, oldest first. One session only: its id with `users` and `dump`, no ledger.
+- First run (no ledger): read everything, oldest first. One session only: its id with `users` and `dump`, and don't `mark` it.
 - `corrections` is a keyword filter: keep only rows where the user pushed back on what the agent did.
 - Forked or continued sessions repeat earlier messages: count each once.
 - Transcripts stay on this machine. Nothing from the scratchpad leaves it.
@@ -54,12 +57,12 @@ Show the table (candidate, sessions seen in, outcome, why) and wait for the user
 
 ## 5. Prove it
 
-Each kept correction becomes an eval case in the plugin's `evals/<case>/` (copy an existing case's layout): a small synthetic fixture, never the user's data; the kind of prompt that led to the mistake; graders that fail on the mistake. Run it with and without the plugin (`claude plugin eval plugins/<plugin> --case '<case>' --runs 1 --no-publish`), after saying how many paid runs it needs. A change that scores no better than without it doesn't go in.
+Each kept correction becomes an eval case in the plugin's `evals/<case>/` (copy an existing case's layout): a small synthetic fixture, never the user's data; the kind of prompt that led to the mistake; graders that fail on the mistake. Run it with and without the plugin (`claude plugin eval plugins/<plugin> --case '<case>' --allow-tools Edit Write Bash --runs 1 --no-publish`, plus `--scaffold` when the case has a setup script), after saying how many paid runs it needs and getting a yes. A change that scores no better than without it doesn't go in.
 
 ## 6. Hand over
 
 1. Grep the changed files for anything personal seen in the transcripts (IPs, domains, hostnames, emails, team IDs, tokens, the user's name in paths) and replace each with a placeholder.
 2. Run the repo's checks and the new scripts' tests.
 3. Leave everything unstaged: no `git add`, commit or PR. The user reviews the diff.
-4. `python3 -I $T mark <ids…>` for the sessions read (or `--all`), so the next run starts from here.
+4. `python3 -I $T mark <ids…> --upto $START` for the sessions read (or `--all`), so the next run starts from here and anything that arrived meanwhile stays new.
 5. Report in one table: each change, the sessions it came from, its eval result, and what was dropped and why.

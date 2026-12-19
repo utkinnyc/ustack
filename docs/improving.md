@@ -24,7 +24,7 @@ helps, and each lesson goes into the strongest form it can take.
 | Part | Where | Cost |
 |---|---|---|
 | Find corrections | `python3 -I plugins/devstack/skills/transcripts-to-skills/scripts/transcripts.py corrections --since ledger` | free, local |
-| Turn them into cases and fixes | `devstack:transcripts-to-skills` (opens a PR) | a session |
+| Turn them into cases and fixes | `devstack:transcripts-to-skills` (leaves changes unstaged) | a session |
 | Structure checks | `.github/workflows/check-skills.yml` → `.github/scripts/check_skills.py` | free |
 | Behaviour evals | `.github/workflows/evals.yml` (`claude plugin eval`) | see budget |
 | Shared test repo | `evals/fixtures/` (a tiny notes app with git history, plus an idea folder) | — |

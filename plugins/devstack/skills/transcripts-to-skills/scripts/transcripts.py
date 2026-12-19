@@ -11,7 +11,9 @@ Subcommands:
   corrections [--since ISO|ledger]     messages that look like corrections ("don't…", "I said…",
                                        "too verbose"), as TSV: time, session, project, message, and
                                        what the assistant said just before
-  mark   SESSION... | --all            record sessions as processed up to their last message
+  mark   SESSION... | --all [--upto ISO]
+                                       record sessions as processed up to their last message, or
+                                       their last one at or before --upto (when the run started)
   t3     [--since ISO]                 T3Code threads (read-only), if ~/.t3/userdata/statev2.sqlite
                                        exists
 
@@ -35,6 +37,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
+ISO_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d")
 CODEX_ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$")
 CORRECTION = re.compile(
     r"\bno,|\b(don'?t|do not|stop|no no|why (did|are|is|were) you|i said|i asked|i told|again|"
@@ -97,6 +100,12 @@ def records(path: Path) -> Iterator[dict[str, Any]]:
                 yield rec
 
 
+def stamp(rec: dict[str, Any]) -> str:
+    """The record's ISO timestamp, or "" when it has none (such records are never new)."""
+    ts = rec.get("timestamp")
+    return ts if isinstance(ts, str) and ISO_TIME.match(ts) else ""
+
+
 def codex_meta(path: Path) -> dict[str, Any]:
     first = next(records(path), {})
     payload = first.get("payload")
@@ -104,14 +113,20 @@ def codex_meta(path: Path) -> dict[str, Any]:
 
 
 def sessions() -> list[Session]:
+    # Hidden files (editor or tool backups) are not sessions.
     out = [
         Session(f.stem, f.parent.name, f, codex=False)
         for f in sorted(projects_dir().glob("*/*.jsonl"))
+        if not f.name.startswith(".")
     ]
     home_str = str(home())
     for f in sorted(codex_dir().rglob("*.jsonl")):
+        if f.name.startswith("."):
+            continue
         m, meta = CODEX_ID.search(f.name), codex_meta(f)
-        if m and meta.get("thread_source", "user") == "user":
+        source = meta.get("source")
+        subagent = isinstance(source, dict) and "subagent" in source
+        if m and meta.get("thread_source", "user") == "user" and not subagent:
             cwd = str(meta.get("cwd") or "?").replace(home_str, "~")
             out.append(Session(m[1], f"codex:{cwd}", f, codex=True))
     return out
@@ -150,7 +165,7 @@ def is_tool_result(content: Any) -> bool:
 def turns(s: Session) -> Iterator[tuple[str, str, str]]:
     """(timestamp, role, text) for each user or assistant text message, in either format."""
     for m in records(s.path):
-        ts = str(m.get("timestamp", ""))
+        ts = stamp(m)
         if s.codex:
             p = m.get("payload")
             if (
@@ -190,11 +205,24 @@ def load_ledger() -> dict[str, str]:
         data = json.loads(ledger_path().read_text())
     except (OSError, ValueError):
         return {}
-    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): v for k, v in data.items() if isinstance(v, str) and ISO_TIME.match(v)}
 
 
 def since_for(s: Session, since: str | None, ledger: dict[str, str]) -> str:
     return ledger.get(s.sid, "") if since == "ledger" else (since or "")
+
+
+def short_ids(sids: list[str]) -> dict[str, str]:
+    """8 characters of each id, more where two ids share their first 8."""
+    out = {}
+    for sid in sids:
+        n = 8
+        while n < len(sid) and any(o != sid and o.startswith(sid[:n]) for o in sids):
+            n += 1
+        out[sid] = sid[:n]
+    return out
 
 
 def one_line(text: str, width: int, sep: str = " ") -> str:
@@ -207,7 +235,9 @@ def one_line(text: str, width: int, sep: str = " ") -> str:
 def cmd_list(a: argparse.Namespace) -> None:
     ledger = load_ledger()
     rows = []
-    for s in sessions():
+    found = sessions()
+    short = short_ids([s.sid for s in found])
+    for s in found:
         msgs = list(human_messages(s, a.since or ""))
         if a.new:
             msgs = [m for m in msgs if m[0] > ledger.get(s.sid, "")]
@@ -218,15 +248,16 @@ def cmd_list(a: argparse.Namespace) -> None:
         size = s.path.stat().st_size / 1e6
         project = s.project.replace(flat_home, "~")
         span = f"{first[:10]}..{msgs[-1][0][:10]}"
-        print(f"{s.sid[:8]}  {span}  {size:6.1f}MB  {len(msgs):4d} msgs  {project}")
+        print(f"{short[s.sid]:8}  {span}  {size:6.1f}MB  {len(msgs):4d} msgs  {project}")
         print(f"          > {one_line(msgs[0][1], 150)}")
 
 
 def cmd_users(a: argparse.Namespace) -> None:
     ledger = load_ledger()
+    short = short_ids([x.sid for x in sessions()])
     for prefix in a.session:
         s = find(prefix)
-        print(f"== {s.sid[:8]}")
+        print(f"== {short[s.sid]}")
         for ts, text in human_messages(s, since_for(s, a.since, ledger)):
             print(f"  {ts[:16]} | {one_line(text, a.width, ' / ')}")
 
@@ -237,7 +268,7 @@ def in_window(ts: str, a: argparse.Namespace) -> bool:
 
 def dump_codex(s: Session, a: argparse.Namespace) -> None:
     for m in records(s.path):
-        ts, p = str(m.get("timestamp", "")), m.get("payload")
+        ts, p = stamp(m), m.get("payload")
         if m.get("type") != "response_item" or not isinstance(p, dict) or not in_window(ts, a):
             continue
         if p.get("type") == "message" and p.get("role") in ("user", "assistant"):
@@ -250,8 +281,13 @@ def dump_codex(s: Session, a: argparse.Namespace) -> None:
 
 def dump_claude(s: Session, a: argparse.Namespace) -> None:
     for m in records(s.path):
-        ts = str(m.get("timestamp", ""))
-        if m.get("type") not in ("user", "assistant") or m.get("isMeta") or not in_window(ts, a):
+        ts = stamp(m)
+        if (
+            m.get("type") not in ("user", "assistant")
+            or m.get("isMeta")
+            or m.get("isSidechain")
+            or not in_window(ts, a)
+        ):
             continue
         message = m.get("message")
         c = message.get("content", "") if isinstance(message, dict) else ""
@@ -281,25 +317,36 @@ def cmd_corrections(a: argparse.Namespace) -> None:
         return text.replace("\t", " ").replace("\n", " / ")[:width]
 
     print("time\tsession\tproject\tmessage\tassistant_before")
-    for s in sessions():
+    found = sessions()
+    short = short_ids([s.sid for s in found])
+    for s in found:
         since = since_for(s, a.since, ledger)
         before = ""
         for ts, role, text in turns(s):
             if role == "assistant":
                 before = text or before
             elif ts > since and is_human(text) and CORRECTION.search(text):
-                print(
-                    f"{ts[:16]}\t{s.sid[:8]}\t{s.project}\t{flat(text, 400)}\t{flat(before, 300)}"
-                )
+                row = (ts[:16], short[s.sid], s.project, flat(text, 400), flat(before, 300))
+                print("\t".join(row))
 
 
 def cmd_mark(a: argparse.Namespace) -> None:
     if not a.all and not a.session:
         sys.exit("mark: give session ids, or --all")
+    if a.upto and not ISO_TIME.match(a.upto):
+        sys.exit(f"--upto {a.upto!r} is not an ISO time")
     ledger = load_ledger()
     targets = sessions() if a.all else [find(p) for p in a.session]
+    marked = 0
     for s in targets:
-        ledger[s.sid] = max((str(m.get("timestamp", "")) for m in records(s.path)), default="")
+        # Only what was there when the run started: later messages stay new for the next run.
+        last = max(
+            (ts for ts in map(stamp, records(s.path)) if ts and (not a.upto or ts <= a.upto)),
+            default="",
+        )
+        if last > ledger.get(s.sid, ""):
+            ledger[s.sid] = last
+            marked += 1
     path = ledger_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     # Write then rename: an interrupted run never leaves a half-written ledger.
@@ -311,7 +358,7 @@ def cmd_mark(a: argparse.Namespace) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
-    print(f"marked {len(targets)} session(s) in {path}")
+    print(f"marked {marked} session(s) in {path}")
 
 
 T3_THREADS = """
@@ -367,6 +414,7 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("mark", allow_abbrev=False)
     s.add_argument("session", nargs="*")
     s.add_argument("--all", action="store_true")
+    s.add_argument("--upto", help="ISO time: mark only messages at or before it")
     s.set_defaults(f=cmd_mark)
     s = sub.add_parser("t3", allow_abbrev=False)
     s.add_argument("--since")

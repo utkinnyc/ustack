@@ -192,6 +192,62 @@ class TranscriptsTest(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.run_main("list", "--ne")
 
+    def claude_session(self, sid: str) -> Path:
+        return next((self.home / ".claude/projects").glob(f"*/{sid}.jsonl"))
+
+    def test_mark_upto_keeps_later_messages_new(self) -> None:
+        start = "2026-12-05T00:00:00Z"
+        with self.claude_session(CLAUDE_ID).open("a") as f:  # arrives while the run reads
+            f.write(json.dumps(user("2026-12-05T10:00:00Z", "Arrived mid-run")) + "\n")
+        self.run_main("mark", "--all", "--upto", start)
+        out = self.run_main("list", "--new")
+        self.assertIn("> Arrived mid-run", out)
+        self.assertEqual(out.count("msgs"), 1)
+        with self.assertRaises(SystemExit):
+            self.run_main("mark", "--all", "--upto", "yesterday")
+
+    def test_bad_timestamps_never_poison_the_ledger(self) -> None:
+        with self.claude_session(CLAUDE_ID).open("a") as f:
+            f.write(json.dumps(user(None, "no time")) + "\n")  # type: ignore[arg-type]
+            f.write(json.dumps(user(5, "numeric time")) + "\n")  # type: ignore[arg-type]
+        self.run_main("mark", "aaaaaaaa")
+        ledger_file = self.home / ".claude/transcript-skills-ledger.json"
+        self.assertEqual(json.loads(ledger_file.read_text())[CLAUDE_ID], "2026-12-01T10:09:00Z")
+        with self.claude_session(CLAUDE_ID).open("a") as f:
+            f.write(json.dumps(user("2026-12-06T10:00:00Z", "Later")) + "\n")
+        self.assertIn("> Later", self.run_main("list", "--new"))
+        # A ledger written by hand (or an old bug) with a non-time value counts as unread.
+        ledger_file.write_text(json.dumps({CLAUDE_ID: "None"}))
+        out = self.run_main("list", "--new")
+        self.assertIn("aaaaaaaa  2026-12-01..2026-12-06     0.0MB     3 msgs", out)  # no timeless
+
+    def test_hidden_files_and_codex_subagents_are_not_sessions(self) -> None:
+        project = self.claude_session(CLAUDE_ID).parent
+        (project / f".{CLAUDE_ID2[:-1]}9.jsonl").write_text("{}\n")
+        write_jsonl(
+            self.home
+            / ".codex/sessions/2026/12/02/rollout-eeeeeeee-5555-4555-8555-555555555555.jsonl",
+            [
+                {"type": "session_meta", "payload": {"source": {"subagent": "review"}}},
+                codex_msg("2026-12-02T09:00:00Z", "user", "review this"),
+            ],
+        )
+        self.assertEqual({s.sid for s in tr.sessions()}, {CLAUDE_ID, CLAUDE_ID2, CODEX_ID})
+
+    def test_dump_skips_sidechains(self) -> None:
+        self.assertNotIn("sidechain", self.run_main("dump", "aaaaaaaa"))
+
+    def test_ids_that_share_8_characters_print_longer(self) -> None:
+        twin = "aaaaaaaa-1112-4111-8111-111111111111"
+        write_jsonl(
+            self.claude_session(CLAUDE_ID).parent / f"{twin}.jsonl",
+            [user("2026-12-04T09:00:00Z", "twin")],
+        )
+        out = self.run_main("list")
+        self.assertIn("aaaaaaaa-1111 ", out)
+        self.assertIn("aaaaaaaa-1112 ", out)
+        self.assertIn("== aaaaaaaa-1112", self.run_main("users", "aaaaaaaa-1112"))
+
     def test_t3_threads(self) -> None:
         with self.assertRaises(SystemExit):
             self.run_main("t3")

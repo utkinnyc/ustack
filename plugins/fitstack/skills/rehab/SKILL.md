@@ -1,6 +1,7 @@
 ---
 name: rehab
 description: Adjust training around pain, a minor injury or a form problem — what to avoid, what to strengthen instead, and gentle mobility for the area. Use when the user reports pain, soreness, a tweak, an injury or bad form, or when fitcheck reports pain or an open injury.
+user-invocable: false
 ---
 
 # Rehab

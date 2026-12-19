@@ -1,6 +1,7 @@
 ---
 name: resume
 description: Tailor the user's existing resume to a job description — map the posting's must-haves to their real experience, judge fit, and propose concrete edits (reworded bullets, reordering, what to cut or add). Works on Typst or LaTeX source in the repo, or on pasted text. Use when the user shares a job description or posting, asks to tailor, tune or review their resume or CV, asks "am I a fit for this role", "is this impressive", or wants help with resume bullets.
+disable-model-invocation: true
 ---
 
 # Resume

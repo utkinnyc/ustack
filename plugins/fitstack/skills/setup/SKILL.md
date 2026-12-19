@@ -1,6 +1,7 @@
 ---
 name: setup
 description: First-run setup for fitstack. Creates whatever is missing in the fitstack folder's AgentReferences (config, goals, milestones, state log, personal rules), detecting what it can and asking only for the rest. Never overwrites existing files. Called by `next` and `gather` when any of these files is missing; use directly when the user wants to set up or re-check fitstack.
+user-invocable: false
 ---
 
 # Setup

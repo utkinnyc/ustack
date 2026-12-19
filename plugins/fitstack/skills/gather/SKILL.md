@@ -1,6 +1,7 @@
 ---
 name: gather
 description: Fetch the user's recent workouts from their workout logs, Strava and Apple Health through the read-only data-gatherer agent, so raw data stays out of the conversation. Use when a plan or analysis needs training history, or when the user asks for a training summary.
+user-invocable: false
 ---
 
 # Gather

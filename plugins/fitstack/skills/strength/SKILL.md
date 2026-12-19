@@ -1,6 +1,7 @@
 ---
 name: strength
 description: Plan the next strength session from the user's lift history, a specific request (e.g. "chest day", "something with dumbbells"), or a full-body default when there is no history. Use when the user wants a lifting or gym workout.
+user-invocable: false
 ---
 
 # Strength

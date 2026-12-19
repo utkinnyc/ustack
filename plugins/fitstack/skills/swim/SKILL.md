@@ -1,6 +1,7 @@
 ---
 name: swim
 description: Analyze the user's recent swims and recommend the next swim session — technique drills, intervals, or a continuous-distance build. Use when the user asks about swimming, a swim they did, or what swim to do next.
+user-invocable: false
 ---
 
 # Swim

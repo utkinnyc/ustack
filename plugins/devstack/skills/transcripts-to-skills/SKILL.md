@@ -1,6 +1,7 @@
 ---
 name: transcripts-to-skills
 description: Mine the user's past Claude Code and Codex sessions (only what's new since the last run) for workflows and corrections that keep repeating, and turn the ones that generalise into lean, generic skills, rules or checks in their skills repo, left unstaged for review. Use when the user says "go through my transcripts", "make skills out of what I did", "skillify this", "what skills could we make", or when devstack's rule #16 (repeated 3 times) fires.
+user-invocable: false
 ---
 
 # Transcripts to skills

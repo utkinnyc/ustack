@@ -1,6 +1,7 @@
 ---
 name: card
 description: The last step of every fitstack workout. Turns the decided session into a short card of exercises and targets, shows only that card, and texts it to the user if they set that up. Called by `next` and by the sport skills; use directly when the user asks to see today's plan again or asks "why" about it.
+user-invocable: false
 ---
 
 # Card

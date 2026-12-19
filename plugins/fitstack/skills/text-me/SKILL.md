@@ -1,6 +1,7 @@
 ---
 name: text-me
 description: Send the user today's workout card over iMessage via Inkbox. Called by `card` when the user chose to get every workout by text; use directly when the user asks to text, message or send them the plan.
+user-invocable: false
 ---
 
 # Text me

@@ -1,6 +1,7 @@
 ---
 name: prod-deploy
 description: Set up the user's VPS and get apps to production on it, leaving merge to main = deploy (CI release, server pulls it, checksum, health check, rollback, DB backups), through a tested prod-deploy CLI. Guide mode by default; hands-on only when the user says so. Use when the user mentions their VPS, server, domain, DNS, Cloudflare, Caddy, SSH or systemd, says "go live", "deploy", "roll back", "put it in production", or pastes server output.
+user-invocable: false
 ---
 
 # Prod deploy

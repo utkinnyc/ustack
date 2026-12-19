@@ -93,7 +93,7 @@ It never overwrites files that already exist. Then you get your first workout.
 | `text-me` | Texts you the card over iMessage, via Inkbox. |
 | `nutrition` | Under development. |
 
-You can call any skill directly, e.g. `/fitstack:run` to ask about your last run.
+Only `/fitstack:next` is a command; ask in plain words for anything else (e.g. "how was my last run?") and fitstack picks the skill.
 
 **Agent:** `data-gatherer` fetches the raw data in its own context, so your logs don't
 flood the conversation. It is read-only (enforced by its tool list) and keeps no state.

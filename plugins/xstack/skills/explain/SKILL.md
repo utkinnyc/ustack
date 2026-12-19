@@ -1,6 +1,7 @@
 ---
 name: explain
 description: Teach an unfamiliar codebase, language, framework or concept to an experienced developer, briefly and grounded in the actual code, with analogies to languages they know: the big picture, a reading order, line-by-line walkthroughs, diagrams, and "why is it like this?" answered from commits and PRs. Use when the user says "explain", "how does X work", "walk me through this file", "I'm new to <language>", or "why was this done this way".
+user-invocable: false
 ---
 
 # Explain

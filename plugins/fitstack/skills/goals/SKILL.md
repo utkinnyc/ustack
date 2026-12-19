@@ -1,6 +1,7 @@
 ---
 name: goals
 description: View or change the user's fitstack goals — add a goal, change a target or date, reprioritise, mark one achieved, or drop one — and re-propose milestones to match. Use when the user wants to set, add, update, enhance, change or remove a goal, or asks what their goals and milestones are.
+user-invocable: false
 ---
 
 # Goals

@@ -63,7 +63,7 @@ When asked to understand a repo or "see the flow", give, in this order:
 When the user goes through a folder file by file and asks about syntax (`&[&str]`, `mod.rs`, `#[derive]`, `match`, `crate::`, `?`, closures):
 - Answer the exact snippet in plain words first, then the analogy ("`mod.rs` is like `__init__.py`", "`.map(|img| …)` is JavaScript's `.map(img => …)`", "the last expression without `;` is the return value").
 - Correct a wrong guess gently, and say what's true instead. For example, the strings live in the binary and the slice holds pointers to them, so a missing env var doesn't matter at compile time.
-- When they move from understanding to trimming, follow `devstack:lean`, section 5.
+- When they move from understanding to trimming, that's a code change: hand it to devstack (`devstack:orchestrate`).
 
 ## Walkthroughs
 

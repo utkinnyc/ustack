@@ -7,7 +7,7 @@ description: Install the user's iPhone, iPad, Apple Watch, Apple TV or Mac app o
 
 Install the project's Apple apps on the user's devices with `scripts/install-dev.sh`.
 
-- **No script:** write it, run it until the install works, open a PR with `devstack:ship`.
+- **No script:** write it, run it until the install works, open a PR.
 - **Script exists:** run it. If the fix is in the repo, fix, rerun and open a PR. If it's on the device or in Xcode, tell the user and wait.
 
 ## Checks

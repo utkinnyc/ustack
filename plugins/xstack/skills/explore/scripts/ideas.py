@@ -227,7 +227,7 @@ def cmd_check_brief(args):
     if problems:
         print("\n".join(f"- {p}" for p in problems))
         sys.exit(1)
-    print(f"ok: {brief} is ready for devstack:plan")
+    print(f"ok: {brief} is ready for devstack:orchestrate")
 
 
 def main():

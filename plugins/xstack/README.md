@@ -7,7 +7,7 @@ is settled it becomes a brief that [devstack](../devstack/) plans and builds fro
 ```
  /explore "idea"  →  docs/explore/<idea>/   STATE.md · findings.md · decisions.md
       park it, resume it next week, list what's due
- /explore promote →  brief.md  ──►  devstack:plan → build → review → ship
+ /explore promote →  brief.md  ──►  devstack:orchestrate → change → PR → deploy
 ```
 
 ## Skills

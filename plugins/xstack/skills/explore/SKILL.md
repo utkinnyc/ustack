@@ -1,6 +1,6 @@
 ---
 name: explore
-description: The front door for exploring: an idea, a technology, or code that already exists. Keeps each exploration in an idea folder (STATE.md, findings, decisions) so half-finished ideas can be listed and resumed, routes to the right xstack skill, and promotes a settled idea into a brief that devstack:plan builds from. Changes no project code. Use for /explore, "I want to explore…", "is this feasible", "what ideas do I have going", "resume <idea>", "where was I on…", or "promote/ready to build <idea>".
+description: The front door for exploring: an idea, a technology, or code that already exists. Keeps each exploration in an idea folder (STATE.md, findings, decisions) so half-finished ideas can be listed and resumed, routes to the right xstack skill, and promotes a settled idea into a brief for devstack:orchestrate. Changes no project code. Use for /explore, "I want to explore…", "is this feasible", "what ideas do I have going", "resume <idea>", "where was I on…", or "promote/ready to build <idea>".
 ---
 
 # Explore
@@ -80,7 +80,7 @@ none
 ```
 
 2. Run `check-brief <slug>`. If it fails, ask the user the missing questions (numbered, with defaults) instead of guessing. Do not promote with open questions.
-3. When it passes: `set <slug> status=promoted next="devstack:plan"`, then tell the user to run `devstack:plan` with the brief path. Don't start planning or building in this skill.
+3. When it passes: `set <slug> status=promoted next="devstack:orchestrate"`, then tell the user to run `devstack:orchestrate` with the brief path. Don't start planning or building in this skill.
 
 ## 5. Before you stop (every session)
 

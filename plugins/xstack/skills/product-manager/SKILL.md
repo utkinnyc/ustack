@@ -1,6 +1,7 @@
 ---
 name: product-manager
 description: Act as an opinionated product manager before any technical design: frame the problem, who it's for and whether it's needed, list premises to agree or reject, pressure-test scope, work through topics one at a time with a decision log, then write the product doc. No code. Use when the user says "be my PM", "let's brainstorm the product", "is this even needed", "what should I build first", or asks about scope, MVP or roadmap.
+user-invocable: false
 ---
 
 # Product Manager

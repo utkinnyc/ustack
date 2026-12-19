@@ -1,6 +1,7 @@
 ---
 name: apple-testflight
 description: Upload the user's iPhone, iPad, Apple Watch, Apple TV or Mac apps to TestFlight, and submit them to the App Store when asked. Use when the user wants to release to TestFlight or the App Store, asks about App Store Connect or bundle IDs, or pastes an archive or upload error. For installing on their own device, use apple-dev-installs.
+user-invocable: false
 ---
 
 # Apple TestFlight

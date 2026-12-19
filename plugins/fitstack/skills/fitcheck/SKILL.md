@@ -1,6 +1,7 @@
 ---
 name: fitcheck
 description: Automatic readiness check before every plan, without asking the user questions. Judges past plans against what was actually done, carries forward open injuries, reads pain and form notes from logs, Strava and the conversation, and flags anything unsafe. Called by `next`; use directly when the user asks whether they are fit to train or how their past plans went.
+user-invocable: false
 ---
 
 # Fitcheck

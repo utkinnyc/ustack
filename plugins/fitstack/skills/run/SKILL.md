@@ -1,6 +1,7 @@
 ---
 name: run
 description: Analyze the user's recent runs (pace, heart rate, volume, long run, trends) and recommend the next run — easy, long, tempo, intervals or rest. Use when the user asks about a run they did, their running progress, or what run to do next.
+user-invocable: false
 ---
 
 # Run

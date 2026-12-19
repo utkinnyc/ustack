@@ -1,6 +1,7 @@
 ---
 name: nutrition
 description: Nutrition and meal tracking for fitstack — still under development. Use when the user asks fitstack about meals, calories, protein or what to eat around training.
+user-invocable: false
 ---
 
 # Nutrition

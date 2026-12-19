@@ -1,6 +1,7 @@
 ---
 name: code-trace
 description: Trace one real input (a CLI command, HTTP request, button tap or job) through the code step by step: which function runs, its file:line, the value at each step with a toy example, and where it touches the database, disk or network. Rendered as a numbered call trace, HTML when possible. Use when the user says "trace", "walk me through what happens when I run X", "follow this request", or is lost in a flow.
+user-invocable: false
 ---
 
 # Code trace

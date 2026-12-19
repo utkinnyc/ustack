@@ -1,6 +1,7 @@
 ---
 name: catch-up
-description: Catch the user up on what was done, in plain words: since their last message in this chat, on a branch or repo since a date, in a PR, or on an idea. What changed, why it matters to them, one small diagram when a flow changed, and every item waiting on them. Read-only. Use for /catch-up, "what did you do", "what changed", "I don't understand what happened", "where are we", or after long or unattended work.
+description: Catch the user up on what was done, in plain words: since their last message in this chat, on a branch or repo since a date, in a PR, or on an idea. What changed, why it matters to them, one small diagram when a flow changed, and every item waiting on them. Read-only. Use for "catch me up", "what did you do", "what changed", "I don't understand what happened", "where are we", or after long or unattended work.
+user-invocable: false
 ---
 
 # Catch-up

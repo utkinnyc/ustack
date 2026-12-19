@@ -1,6 +1,7 @@
 ---
 name: ride
 description: Analyze the user's recent bike rides and recommend the next ride — long endurance ride, easy spin, or intervals — building toward their long-ride goal. Use when the user asks about cycling, a ride they did, or what ride to do next.
+user-invocable: false
 ---
 
 # Ride

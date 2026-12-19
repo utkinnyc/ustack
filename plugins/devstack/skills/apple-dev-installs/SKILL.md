@@ -1,6 +1,7 @@
 ---
 name: apple-dev-installs
 description: Install the user's iPhone, iPad, Apple Watch, Apple TV or Mac app on their own devices, by cable or Wi-Fi, through a script in the repo. Use when the user wants to run their app on a real device, or pastes a device install or Developer Mode error. For TestFlight, use apple-testflight.
+user-invocable: false
 ---
 
 # Apple dev installs

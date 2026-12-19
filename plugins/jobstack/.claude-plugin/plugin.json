@@ -1,7 +1,7 @@
 {
   "name": "jobstack",
-  "version": "0.1.0",
-  "description": "jobstack: job-hunting skills — tailor your existing resume to a job description, with fit checks and suggested edits",
+  "version": "0.2.0",
+  "description": "jobstack: job-hunting skills \u2014 tailor your existing resume to a job description, with fit checks and suggested edits",
   "author": {
     "name": "Utkarsh Khandelwal"
   }

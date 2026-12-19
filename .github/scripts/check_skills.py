@@ -5,6 +5,8 @@
 - each SKILL.md has frontmatter whose name matches its folder and a description <= 500 chars,
   and stays under 20,000 bytes (after compaction Claude Code keeps only about that much of a
   skill; move what's needed only sometimes into references/)
+- a skill is user-only in both Claude Code and Codex or in neither: `disable-model-invocation: true`
+  in SKILL.md matches `allow_implicit_invocation: false` in agents/openai.yaml
 - every `plugin:name` reference points to an existing skill or agent
 - rules files a hook prints stay under the hook context cap
 - shell scripts pass `bash -n` (and shellcheck, if installed); Python scripts compile
@@ -21,6 +23,8 @@ MAX_DESCRIPTION = 500
 MAX_RULES = 9000  # hook output is capped at 10,000 characters; keep headroom
 MAX_SKILL = 20000  # bytes of a SKILL.md
 FRONTMATTER = re.compile(r"\A---\nname: (.+)\ndescription: (.+)\n(?:.*\n)*?---\n")
+CLAUDE_USER_ONLY = re.compile(r"^disable-model-invocation: true\s*$", re.M)
+CODEX_USER_ONLY = re.compile(r"^\s+allow_implicit_invocation: false\s*$", re.M)
 REFERENCE = re.compile(r"`([a-z]+stack):([a-z0-9-]+)`")
 
 problems: list[str] = []
@@ -62,6 +66,15 @@ for p in plugins:
             problems.append(f"{rel(skill)}: name '{m.group(1)}' doesn't match folder '{skill.parent.name}'")
         if len(m.group(2)) > MAX_DESCRIPTION:
             problems.append(f"{rel(skill)}: description is {len(m.group(2))} chars (max {MAX_DESCRIPTION})")
+        codex = skill.parent / "agents/openai.yaml"
+        claude_only = bool(CLAUDE_USER_ONLY.search(m.group(0)))
+        codex_only = codex.exists() and bool(CODEX_USER_ONLY.search(codex.read_text()))
+        if claude_only != codex_only:
+            problems.append(
+                f"{rel(skill)}: user-only in {'Claude Code' if claude_only else 'Codex'} but not in "
+                f"{'Codex' if claude_only else 'Claude Code'}; set both `disable-model-invocation: true` "
+                "and agents/openai.yaml `policy: allow_implicit_invocation: false`, or neither"
+            )
 
 for p in plugins:
     for doc in sorted(p.rglob("*.md")):

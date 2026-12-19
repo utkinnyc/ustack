@@ -1,78 +1,65 @@
 ---
 name: transcripts-to-skills
-description: Mine the user's past Claude Code and Codex sessions (only what's new since the last run) for repeated workflows, corrections and hard-won fixes, and turn them into new or improved skills, plus eval cases that prove them, in their plugin marketplace, delivered as a PR. Use when the user says "go through my transcripts", "make skills out of what I did", "skillify this", "what skills could we make from my sessions", or asks to turn a session or workflow into a skill.
+description: Mine the user's past Claude Code and Codex sessions (only what's new since the last run) for workflows and corrections that keep repeating, and turn the ones that generalise into lean, generic skills, rules or checks in their skills repo, left unstaged for review. Use when the user says "go through my transcripts", "make skills out of what I did", "skillify this", "what skills could we make", or when devstack's rule #16 (repeated 3 times) fires.
 ---
 
 # Transcripts to skills
 
-Turn what the user actually did, and corrected, into skills that make the next session better. The source is their own transcripts. The output is a reviewed PR to their skills repo, not files dropped into `~/.claude/skills`.
+Turn what the user keeps doing, and keeps correcting, into the smallest lasting fix. Most candidates become nothing, or one line somewhere else; a new skill is the exception.
 
 ## 1. Find what's new
 
-Use the bundled script (`scripts/transcripts.py`, run with `python3 -I`):
+`scripts/transcripts.py` (run with `python3 -I`; `--help` covers every subcommand):
 
 ```sh
 T=<this skill>/scripts/transcripts.py
-python3 -I $T list --new          # sessions with human messages not yet processed
-python3 -I $T t3                  # T3Code threads, if the user works there (read-only DB)
-python3 -I $T users <id…> --since ledger   # only what the user typed, since the last run
-python3 -I $T corrections --since ledger > <scratchpad>/corrections.tsv   # likely corrections, with what came before
+python3 -I $T list --new                         # sessions with messages not yet processed
+python3 -I $T users <id…> --since ledger         # only what the user typed, since the last run
+python3 -I $T corrections --since ledger > <scratchpad>/corrections.tsv
+python3 -I $T dump <id> --since <ISO> --until <ISO> > <scratchpad>/<topic>.md
 ```
 
-- Transcripts live at `~/.claude/projects/<project>/<session>.jsonl` and `~/.codex/sessions/**/*.jsonl` (projects show as `codex:<cwd>`). Subagent sidechains and Codex subagent threads are skipped.
-- To skillify only the current session, use its id with `users` and `dump` and skip the ledger.
-- `corrections` is a keyword filter: read each row and keep only real corrections (the user pushing back on what the agent did). Transcripts stay on this machine: copy nothing personal out of the scratchpad.
-- T3Code threads that run Claude are the same Claude Code sessions under `~/.claude/projects/`, so read them there; the T3 database only helps map titles to sessions.
-- Forked or continued sessions repeat earlier messages. Deduplicate by text and timestamp.
-- If this is the first run (no ledger), read everything, oldest first.
+- First run (no ledger): read everything, oldest first. One session only: its id with `users` and `dump`, no ledger.
+- `corrections` is a keyword filter: keep only rows where the user pushed back on what the agent did.
+- Forked or continued sessions repeat earlier messages: count each once.
+- Transcripts stay on this machine. Nothing from the scratchpad leaves it.
 
-## 2. Spot skill candidates from the user's side
+## 2. Collect candidates
 
-Read the user messages first; they're short and show intent. Look for:
+Read the user's messages first; they're short and show intent. Look for workflows repeated across sessions, corrections (the strongest signal), questions the user had to ask, and failures with their fixes. For each, note every session it appears in. Then dump those windows for detail, and trust the artifacts the sessions produced (scripts, configs, merged PRs) over the chat.
 
-- **Workflows repeated** across sessions or steps the user walked through by hand (deploying, shipping an app, a review routine).
-- **Corrections**, the most valuable signal: "you should have described the trade-off", "don't be so verbose", "don't touch the server", "push it to my plugin, not there". These become rules inside the relevant skill, with the reason.
-- **Questions the user had to ask** ("what does this command do?", "why are we copying this?"). The skill should answer them up front next time.
-- **Failures and their fixes** (exact error text → cause → fix).
+## 3. Decide each candidate's form
 
-Skip one-offs (a single question about a gadget, a quick lookup). Mention them in the report so the user can overrule.
+This is the step that matters. Each candidate gets exactly one outcome:
 
-## 3. Get the details from the assistant side
+| The candidate is | Outcome |
+|---|---|
+| Seen fewer than 3 times (RULES #16) | drop |
+| Already in `RULES.md`, or what the model does unprompted | drop |
+| True for one project, host or app only | text for that project's `AGENTS.md`, given to the user |
+| An invariant for every task | a proposed `RULES.md` line |
+| A check that can run deterministically | a script, hook or CI check |
+| A multi-step procedure that recurs across projects | a skill, or an edit to the skill that already covers it |
 
-For each candidate, dump just the relevant window:
+**Generic test:** would it work in someone else's repo with only placeholders changed? If not, it isn't a skill.
 
-```sh
-python3 -I $T dump <id> --since 2026-11-26T21:00 --until 2026-11-26T23:00 > <scratchpad>/<topic>.md
-```
+Show the table (candidate, sessions seen in, outcome, why) and wait for the user's yes before writing anything.
 
-Then read the real artifacts the session produced (scripts, config, PRs in the user's repos). They're the verified version; the chat may show intermediate attempts that failed.
+## 4. Write it lean
 
-## 4. New skill or an edit?
+- Extend an existing skill whose description fits; a new skill only when it has its own trigger phrases.
+- `SKILL.md`: `name` and a description (at most 500 characters) listing the phrases that should trigger it, then only what a model wouldn't do unprompted. Never restate `RULES.md`.
+- `references/` only for long material the skill can't work without. Deterministic steps go in scripts: Python 3.9+, standard library only, a `pyproject.toml` (ruff, `mypy --strict`) and unittest tests, matching the repo's other tools and its CI.
+- Placeholders (`<app>`, `<host>`, `com.<prefix>.<app>`) for anything of the user's. Nothing you can't trace to a transcript or a verified artifact.
 
-List the existing skills in the target plugin and read the ones that overlap. Prefer **extending** an existing skill when the topic fits its description. Create a new skill when the material has its own trigger phrases and would bloat another skill. Typical result of a run: one or two new skills and several small edits.
+## 5. Prove it
 
-Write with the `skill-creator` guidance in mind:
-- a "pushy" description listing the phrases that should trigger it;
-- the why behind each rule, kept short;
-- generic placeholders (`<app>`, `<host>`, `com.<prefix>.<app>`) instead of the user's specifics;
-- long templates or scripts in `references/` or `scripts/`, tested (`bash -n`, a dry run) before committing;
-- nothing you can't trace to a transcript or a verified artifact. Don't invent tips.
+Each kept correction becomes an eval case in the plugin's `evals/<case>/` (copy an existing case's layout): a small synthetic fixture, never the user's data; the kind of prompt that led to the mistake; graders that fail on the mistake. Run it with and without the plugin (`claude plugin eval plugins/<plugin> --case '<case>' --runs 1 --no-publish`), after saying how many paid runs it needs. A change that scores no better than without it doesn't go in.
 
-## 5. An eval case for each change
+## 6. Hand over
 
-Skills that models write for themselves often don't help (in published benchmarks, about zero gain on average), so every new rule or skill comes with proof:
-
-- **Each kept correction becomes an eval case** in the plugin's `evals/<case>/case.yaml`: the situation rebuilt as a small synthetic fixture (never the user's real data), the kind of prompt that triggered the mistake, and graders that fail on the mistake (e.g. `tool_used: Edit` with `max: 0` when the user had only asked a question; `regex` with `match: not_contains` for a banned phrase). Copy the layout of an existing case in that plugin.
-- **Put the lesson in its strongest form:** a script, hook or CI check if it can be enforced; else a line in the skill (or `rules/RULES.md` when it applies everywhere); never only a note. If a lesson already written down comes back, strengthen it instead of repeating it.
-- **Run the new cases with and without the plugin** (`claude plugin eval plugins/<plugin> --case '<case>' --allow-tools Edit Write Bash --runs 1 --no-publish`, add `--scaffold` when the case has a setup script) and paste the score and delta into the PR. A skill that scores no better than without it, at a higher token cost, doesn't ship.
-
-## 6. Privacy check (the skills repo may be public)
-
-Before committing, grep the changed files for everything personal you saw in the transcripts: IP addresses, domains, Team IDs, emails, phone numbers, street addresses, hostnames, tokens, the user's name in paths. Replace each with a placeholder. Report that the scan came back clean.
-
-## 7. Ship and record
-
-1. On a branch in the marketplace repo: add or edit the skills, update the plugin README's command list and table, and the plugin and marketplace descriptions if the scope changed. **Check for a version-bump workflow** (e.g. `.github/workflows/version-bump.yml`) before touching `version`: if one exists, don't bump by hand; give the PR a conventional title instead (`feat(<plugin>): …` for new skills, so it's a minor bump). Bump by hand only when there's no automation.
-2. Commit, push, and open a PR (or add to an open one on the same topic and comment on what changed).
-3. Mark what was processed: `python3 -I $T mark --all` (or just the sessions read), so the next run starts from here.
-4. Report briefly: a table of new and changed skills and eval cases, what each came from, the eval scores, what you skipped and why, and the PR link.
+1. Grep the changed files for anything personal seen in the transcripts (IPs, domains, hostnames, emails, team IDs, tokens, the user's name in paths) and replace each with a placeholder.
+2. Run the repo's checks and the new scripts' tests.
+3. Leave everything unstaged: no `git add`, commit or PR. The user reviews the diff.
+4. `python3 -I $T mark <ids…>` for the sessions read (or `--all`), so the next run starts from here.
+5. Report in one table: each change, the sessions it came from, its eval result, and what was dropped and why.

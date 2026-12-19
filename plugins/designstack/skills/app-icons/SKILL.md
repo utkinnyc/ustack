@@ -51,4 +51,4 @@ Apple's newer icons are a layered `.icon` file made in **Icon Composer** (Apple'
 
 ## Related upload settings
 
-While touching the project before a first upload, also set `ITSAppUsesNonExemptEncryption = NO` (if the app only uses standard HTTPS) so TestFlight doesn't ask the export-compliance question on every build. See `devstack:apple-ship` if installed.
+While touching the project before a first upload, also set `ITSAppUsesNonExemptEncryption = NO` (if the app only uses standard HTTPS) so TestFlight doesn't ask the export-compliance question on every build. See `devstack:apple-testflight` if installed.

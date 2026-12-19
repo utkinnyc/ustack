@@ -1,2 +1,7 @@
 # claude plugin eval output (reports, transcripts)
 plugins/*/evals/results/
+
+# Python caches (prod-deploy tests and checks)
+__pycache__/
+.mypy_cache/
+.ruff_cache/

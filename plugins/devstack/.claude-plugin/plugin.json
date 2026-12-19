@@ -1,7 +1,7 @@
 {
   "name": "devstack",
   "version": "2.0.0",
-  "description": "devstack: think before building, change only what was asked, prove it works \u2014 always-on rules plus skills for technical design, planning (also from an xstack brief), debugging, building, review, shipping to servers and Apple devices, and turning sessions into skills and eval cases",
+  "description": "devstack: everything for software development, from writing code to deployment.",
   "author": {
     "name": "Utkarsh Khandelwal"
   }

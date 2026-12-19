@@ -1,0 +1,66 @@
+name: python-tools
+
+# ustack's Python tools: unit tests on the oldest (macOS's python3) and newest Python, plus ruff
+# and mypy --strict. Each folder has its own pyproject.toml with the config.
+on:
+  pull_request:
+    paths:
+      - "plugins/devstack/skills/prod-deploy/scripts/**"
+      - "plugins/devstack/skills/transcripts-to-skills/scripts/**"
+      - "plugins/devstack/hooks/**"
+      - "plugins/devstack/rules/RULES.md"
+      - ".github/workflows/python-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "plugins/devstack/skills/prod-deploy/scripts/**"
+      - "plugins/devstack/skills/transcripts-to-skills/scripts/**"
+      - "plugins/devstack/hooks/**"
+      - "plugins/devstack/rules/RULES.md"
+      - ".github/workflows/python-tools.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.x"]
+        dir:
+          - plugins/devstack/skills/prod-deploy/scripts
+          - plugins/devstack/skills/transcripts-to-skills/scripts
+          - plugins/devstack/hooks
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - plugins/devstack/skills/prod-deploy/scripts
+          - plugins/devstack/skills/transcripts-to-skills/scripts
+          - plugins/devstack/hooks
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install ruff mypy
+      - run: ruff format --check .
+      - run: ruff check .
+      - run: mypy

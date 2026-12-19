@@ -3,27 +3,38 @@
 
 Subcommands:
   list   [--since ISO] [--new]         sessions with dates, size, user-message count, first message
-  users  SESSION... [--since ISO]      only what the human typed (no tool results, commands, agent reports)
+  users  SESSION... [--since ISO|ledger] [--width N]
+                                       only what the human typed (no tool results, commands,
+                                       agent reports)
   dump   SESSION [--since ISO] [--until ISO] [--max N]
                                        user + assistant text and one line per tool call, as Markdown
   corrections [--since ISO|ledger]     messages that look like corrections ("don't…", "I said…",
                                        "too verbose"), as TSV: time, session, project, message, and
                                        what the assistant said just before
   mark   SESSION... | --all            record sessions as processed up to their last message
-  t3     [--since ISO]                 T3Code threads (read-only), if ~/.t3/userdata/statev2.sqlite exists
+  t3     [--since ISO]                 T3Code threads (read-only), if ~/.t3/userdata/statev2.sqlite
+                                       exists
 
-Sessions come from ~/.claude/projects/*/*.jsonl and ~/.codex/sessions/**/*.jsonl (Codex
-subagent threads are skipped). SESSION is a session id or any unique prefix of one. The ledger
-lives at ~/.claude/transcript-skills-ledger.json and maps session id -> last processed
+Sessions come from ~/.claude/projects/*/*.jsonl and ~/.codex/sessions/**/*.jsonl (Claude
+sidechains and Codex subagent threads are skipped). SESSION is a session id or any unique prefix
+of one. The ledger, ~/.claude/transcript-skills-ledger.json, maps session id -> last processed
 timestamp, so `list --new` and `--since ledger` show only what is new since the last run.
+Read-only except `mark`, which writes the ledger. Python 3.9+, standard library only.
 """
-import argparse, glob, json, os, re, sqlite3, sys
 
-HOME = os.path.expanduser("~")
-PROJECTS = os.path.join(HOME, ".claude", "projects")
-CODEX = os.path.join(HOME, ".codex", "sessions")
-LEDGER = os.path.join(HOME, ".claude", "transcript-skills-ledger.json")
-T3_DB = os.path.join(HOME, ".t3", "userdata", "statev2.sqlite")
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, NamedTuple
+
 CODEX_ID = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$")
 CORRECTION = re.compile(
     r"\bno,|\b(don'?t|do not|stop|no no|why (did|are|is|were) you|i said|i asked|i told|again|"
@@ -31,197 +42,345 @@ CORRECTION = re.compile(
     r"remove (it|this|that)|what the|wtf|dude)\b",
     re.I,
 )
-
-NOISE = (  # human-looking messages that are really harness or agent output
-    "This session is being continued", "Background task completed", "Background command",
-    "[Request interrupted", "Caveat:",
+# Messages in the user's role that are really harness or agent output.
+NOISE = (
+    "This session is being continued",
+    "Background task completed",
+    "Background command",
+    "[Request interrupted",
+    "Caveat:",
 )
-AGENT_REPORT = re.compile(r"^(I've |I built|I picked up|## Workstream|All \d+ |`[^`]+` is built|The `)")
+AGENT_REPORT = re.compile(
+    r"^(I've |I built|I picked up|## Workstream|All \d+ |`[^`]+` is built|The `)"
+)
 
 
-def codex_meta(path):
-    with open(path, errors="replace") as fh:
-        try:
-            first = json.loads(fh.readline())
-        except ValueError:
-            return {}
-    return first.get("payload", {}) if first.get("type") == "session_meta" else {}
+class Session(NamedTuple):
+    sid: str
+    project: str
+    path: Path
+    codex: bool
 
 
-def sessions():
-    out = []
-    for f in glob.glob(os.path.join(PROJECTS, "*", "*.jsonl")):
-        out.append((os.path.basename(f)[:-6], os.path.basename(os.path.dirname(f)), f))
-    for f in glob.glob(os.path.join(CODEX, "**", "*.jsonl"), recursive=True):
-        m, meta = CODEX_ID.search(f), codex_meta(f)
+# Paths follow $HOME, so tests can point them at a fixture.
+def home() -> Path:
+    return Path.home()
+
+
+def projects_dir() -> Path:
+    return home() / ".claude" / "projects"
+
+
+def codex_dir() -> Path:
+    return home() / ".codex" / "sessions"
+
+
+def ledger_path() -> Path:
+    return home() / ".claude" / "transcript-skills-ledger.json"
+
+
+def t3_db() -> Path:
+    return home() / ".t3" / "userdata" / "statev2.sqlite"
+
+
+# --- reading -------------------------------------------------------------------------------
+
+
+def records(path: Path) -> Iterator[dict[str, Any]]:
+    with path.open(errors="replace") as fh:
+        for line in fh:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict):
+                yield rec
+
+
+def codex_meta(path: Path) -> dict[str, Any]:
+    first = next(records(path), {})
+    payload = first.get("payload")
+    return payload if first.get("type") == "session_meta" and isinstance(payload, dict) else {}
+
+
+def sessions() -> list[Session]:
+    out = [
+        Session(f.stem, f.parent.name, f, codex=False)
+        for f in sorted(projects_dir().glob("*/*.jsonl"))
+    ]
+    home_str = str(home())
+    for f in sorted(codex_dir().rglob("*.jsonl")):
+        m, meta = CODEX_ID.search(f.name), codex_meta(f)
         if m and meta.get("thread_source", "user") == "user":
-            out.append((m.group(1), "codex:" + (meta.get("cwd") or "?").replace(HOME, "~"), f))
+            cwd = str(meta.get("cwd") or "?").replace(home_str, "~")
+            out.append(Session(m[1], f"codex:{cwd}", f, codex=True))
     return out
 
 
-def is_codex(path):
-    return path.startswith(CODEX)
-
-
-def find(prefix):
-    hits = [s for s in sessions() if s[0].startswith(prefix)]
+def find(prefix: str) -> Session:
+    hits = [s for s in sessions() if s.sid.startswith(prefix)]
     if len(hits) != 1:
         sys.exit(f"session prefix {prefix!r} matched {len(hits)} sessions")
     return hits[0]
 
 
-def records(path):
-    with open(path, errors="replace") as fh:
-        for line in fh:
-            try:
-                yield json.loads(line)
-            except ValueError:
-                continue
-
-
-def text_of(content):
+def text_of(content: Any) -> str:
     if isinstance(content, str):
         return content
-    return "\n".join(x.get("text", "") for x in content if isinstance(x, dict) and x.get("type") == "text")
+    if not isinstance(content, list):
+        return ""
+    return "\n".join(
+        str(x.get("text", "")) for x in content if isinstance(x, dict) and x.get("type") == "text"
+    )
 
 
-def turns(path):
+def codex_text(payload: dict[str, Any]) -> str:
+    parts = payload.get("content")
+    if not isinstance(parts, list):
+        return ""
+    return " ".join(str(x.get("text", "")) for x in parts if isinstance(x, dict)).strip()
+
+
+def is_tool_result(content: Any) -> bool:
+    return isinstance(content, list) and any(
+        isinstance(x, dict) and x.get("type") == "tool_result" for x in content
+    )
+
+
+def turns(s: Session) -> Iterator[tuple[str, str, str]]:
     """(timestamp, role, text) for each user or assistant text message, in either format."""
-    for m in records(path):
-        ts = m.get("timestamp", "")
-        if is_codex(path):
-            p = m.get("payload", {})
-            if m.get("type") == "response_item" and p.get("type") == "message" and p.get("role") in ("user", "assistant"):
-                yield ts, p["role"], " ".join(x.get("text", "") for x in p.get("content", []) if isinstance(x, dict)).strip()
+    for m in records(s.path):
+        ts = str(m.get("timestamp", ""))
+        if s.codex:
+            p = m.get("payload")
+            if (
+                m.get("type") == "response_item"
+                and isinstance(p, dict)
+                and p.get("type") == "message"
+                and p.get("role") in ("user", "assistant")
+            ):
+                yield ts, str(p["role"]), codex_text(p)
             continue
         if m.get("type") not in ("user", "assistant") or m.get("isMeta") or m.get("isSidechain"):
             continue
-        c = m.get("message", {}).get("content", "")
-        if m["type"] == "user" and isinstance(c, list) and any(x.get("type") == "tool_result" for x in c if isinstance(x, dict)):
+        message = m.get("message")
+        c = message.get("content", "") if isinstance(message, dict) else ""
+        if m["type"] == "user" and is_tool_result(c):
             continue
-        yield ts, m["type"], text_of(c).strip()
+        yield ts, str(m["type"]), text_of(c).strip()
 
 
-def is_human(t):
-    return bool(t) and not t.startswith(("<", "# AGENTS.md")) and not any(n in t[:200] for n in NOISE) and not AGENT_REPORT.match(t)
+def is_human(text: str) -> bool:
+    return (
+        bool(text)
+        and not text.startswith(("<", "# AGENTS.md"))
+        and not any(n in text[:200] for n in NOISE)
+        and not AGENT_REPORT.match(text)
+    )
 
 
-def human_messages(path, since=""):
-    for ts, role, t in turns(path):
-        if role == "user" and ts > since and is_human(t):
-            yield ts, t
+def human_messages(s: Session, since: str = "") -> Iterator[tuple[str, str]]:
+    for ts, role, text in turns(s):
+        if role == "user" and ts > since and is_human(text):
+            yield ts, text
 
 
-def load_ledger():
+def load_ledger() -> dict[str, str]:
     try:
-        return json.load(open(LEDGER))
+        data = json.loads(ledger_path().read_text())
     except (OSError, ValueError):
         return {}
+    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
 
 
-def cmd_list(a):
+def since_for(s: Session, since: str | None, ledger: dict[str, str]) -> str:
+    return ledger.get(s.sid, "") if since == "ledger" else (since or "")
+
+
+def one_line(text: str, width: int, sep: str = " ") -> str:
+    return text[:width].replace("\n", sep)
+
+
+# --- subcommands ---------------------------------------------------------------------------
+
+
+def cmd_list(a: argparse.Namespace) -> None:
     ledger = load_ledger()
     rows = []
-    for sid, proj, f in sessions():
-        msgs = list(human_messages(f, a.since or ""))
+    for s in sessions():
+        msgs = list(human_messages(s, a.since or ""))
         if a.new:
-            msgs = [m for m in msgs if m[0] > ledger.get(sid, "")]
-        if not msgs:
-            continue
-        rows.append((msgs[0][0], sid, proj, os.path.getsize(f), msgs))
-    for first, sid, proj, size, msgs in sorted(rows):
-        proj = proj.replace(HOME.replace("/", "-"), "~")
-        print(f"{sid[:8]}  {first[:10]}..{msgs[-1][0][:10]}  {size/1e6:6.1f}MB  {len(msgs):4d} msgs  {proj}")
-        print(f"          > {msgs[0][1][:150].replace(chr(10), ' ')}")
+            msgs = [m for m in msgs if m[0] > ledger.get(s.sid, "")]
+        if msgs:
+            rows.append((msgs[0][0], s, msgs))
+    flat_home = str(home()).replace("/", "-")
+    for first, s, msgs in sorted(rows, key=lambda r: (r[0], r[1].sid)):
+        size = s.path.stat().st_size / 1e6
+        project = s.project.replace(flat_home, "~")
+        span = f"{first[:10]}..{msgs[-1][0][:10]}"
+        print(f"{s.sid[:8]}  {span}  {size:6.1f}MB  {len(msgs):4d} msgs  {project}")
+        print(f"          > {one_line(msgs[0][1], 150)}")
 
 
-def cmd_users(a):
+def cmd_users(a: argparse.Namespace) -> None:
     ledger = load_ledger()
-    for p in a.session:
-        sid, _, f = find(p)
-        since = ledger.get(sid, "") if a.since == "ledger" else (a.since or "")
-        print(f"== {sid[:8]}")
-        for ts, t in human_messages(f, since):
-            print(f"  {ts[:16]} | {t[:a.width].replace(chr(10), ' / ')}")
+    for prefix in a.session:
+        s = find(prefix)
+        print(f"== {s.sid[:8]}")
+        for ts, text in human_messages(s, since_for(s, a.since, ledger)):
+            print(f"  {ts[:16]} | {one_line(text, a.width, ' / ')}")
 
 
-def cmd_dump(a):
-    sid, _, f = find(a.session)
-    if is_codex(f):
-        for m in records(f):
-            ts, p = m.get("timestamp", ""), m.get("payload", {})
-            if m.get("type") != "response_item" or (a.since and ts < a.since) or (a.until and ts > a.until):
-                continue
-            if p.get("type") == "message" and p.get("role") in ("user", "assistant"):
-                t = " ".join(x.get("text", "") for x in p.get("content", []) if isinstance(x, dict)).strip()
-                if t and not t.startswith("<"):
-                    print(f"\n### {p['role']} {ts[:16]}\n{t[:a.max]}")
-            elif p.get("type") in ("function_call", "custom_tool_call"):
-                print(f"  [{p.get('name')}] {str(p.get('arguments') or p.get('input') or '')[:200]}")
-        return
-    for m in records(f):
-        ts = m.get("timestamp", "")
-        if m.get("type") not in ("user", "assistant") or m.get("isMeta"):
+def in_window(ts: str, a: argparse.Namespace) -> bool:
+    return not ((a.since and ts < a.since) or (a.until and ts > a.until))
+
+
+def dump_codex(s: Session, a: argparse.Namespace) -> None:
+    for m in records(s.path):
+        ts, p = str(m.get("timestamp", "")), m.get("payload")
+        if m.get("type") != "response_item" or not isinstance(p, dict) or not in_window(ts, a):
             continue
-        if (a.since and ts < a.since) or (a.until and ts > a.until):
+        if p.get("type") == "message" and p.get("role") in ("user", "assistant"):
+            text = codex_text(p)
+            if text and not text.startswith("<"):
+                print(f"\n### {p['role']} {ts[:16]}\n{text[: a.max]}")
+        elif p.get("type") in ("function_call", "custom_tool_call"):
+            print(f"  [{p.get('name')}] {str(p.get('arguments') or p.get('input') or '')[:200]}")
+
+
+def dump_claude(s: Session, a: argparse.Namespace) -> None:
+    for m in records(s.path):
+        ts = str(m.get("timestamp", ""))
+        if m.get("type") not in ("user", "assistant") or m.get("isMeta") or not in_window(ts, a):
             continue
-        c = m.get("message", {}).get("content", "")
-        for it in ([{"type": "text", "text": c}] if isinstance(c, str) else c):
+        message = m.get("message")
+        c = message.get("content", "") if isinstance(message, dict) else ""
+        items = [{"type": "text", "text": c}] if isinstance(c, str) else c
+        for it in items if isinstance(items, list) else []:
             if not isinstance(it, dict):
                 continue
-            if it.get("type") == "text" and it["text"].strip() and not it["text"].lstrip().startswith("<"):
-                print(f"\n### {m['type']} {ts[:16]}\n{it['text'][:a.max]}")
+            text = str(it.get("text", ""))
+            if it.get("type") == "text" and text.strip() and not text.lstrip().startswith("<"):
+                print(f"\n### {m['type']} {ts[:16]}\n{text[: a.max]}")
             elif it.get("type") == "tool_use":
-                i = it.get("input", {})
-                s = i.get("command") or i.get("file_path") or i.get("description") or ""
-                print(f"  [{it.get('name')}] {str(s)[:200]}")
+                i = it.get("input")
+                i = i if isinstance(i, dict) else {}
+                what = i.get("command") or i.get("file_path") or i.get("description") or ""
+                print(f"  [{it.get('name')}] {str(what)[:200]}")
 
 
-def cmd_corrections(a):
+def cmd_dump(a: argparse.Namespace) -> None:
+    s = find(a.session)
+    (dump_codex if s.codex else dump_claude)(s, a)
+
+
+def cmd_corrections(a: argparse.Namespace) -> None:
     ledger = load_ledger()
-    flat = lambda s, n: s.replace("\t", " ").replace("\n", " / ")[:n]
+
+    def flat(text: str, width: int) -> str:
+        return text.replace("\t", " ").replace("\n", " / ")[:width]
+
     print("time\tsession\tproject\tmessage\tassistant_before")
-    for sid, proj, f in sessions():
-        since = ledger.get(sid, "") if a.since == "ledger" else (a.since or "")
+    for s in sessions():
+        since = since_for(s, a.since, ledger)
         before = ""
-        for ts, role, t in turns(f):
+        for ts, role, text in turns(s):
             if role == "assistant":
-                before = t or before
-            elif ts > since and is_human(t) and CORRECTION.search(t):
-                print(f"{ts[:16]}\t{sid[:8]}\t{proj}\t{flat(t, 400)}\t{flat(before, 300)}")
+                before = text or before
+            elif ts > since and is_human(text) and CORRECTION.search(text):
+                print(
+                    f"{ts[:16]}\t{s.sid[:8]}\t{s.project}\t{flat(text, 400)}\t{flat(before, 300)}"
+                )
 
 
-def cmd_mark(a):
+def cmd_mark(a: argparse.Namespace) -> None:
+    if not a.all and not a.session:
+        sys.exit("mark: give session ids, or --all")
     ledger = load_ledger()
     targets = sessions() if a.all else [find(p) for p in a.session]
-    for sid, _, f in targets:
-        last = max((m.get("timestamp", "") for m in records(f)), default="")
-        ledger[sid] = last
-    os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    json.dump(ledger, open(LEDGER, "w"), indent=1, sort_keys=True)
-    print(f"marked {len(targets)} session(s) in {LEDGER}")
+    for s in targets:
+        ledger[s.sid] = max((str(m.get("timestamp", "")) for m in records(s.path)), default="")
+    path = ledger_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Write then rename: an interrupted run never leaves a half-written ledger.
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".ledger-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(ledger, f, indent=1, sort_keys=True)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    print(f"marked {len(targets)} session(s) in {path}")
 
 
-def cmd_t3(a):
-    if not os.path.exists(T3_DB):
+T3_THREADS = """
+select t.thread_id, t.title, min(m.created_at), max(m.created_at), count(*)
+from orchestration_v2_projection_threads t
+join orchestration_v2_projection_messages m on m.thread_id = t.thread_id and m.role = 'user'
+where m.created_at > ? group by t.thread_id order by 3
+"""
+
+
+def cmd_t3(a: argparse.Namespace) -> None:
+    db_path = t3_db()
+    if not db_path.exists():
         sys.exit("no T3Code database found")
-    db = sqlite3.connect(f"file:{T3_DB}?mode=ro", uri=True)
-    q = """select t.thread_id, t.title, min(m.created_at), max(m.created_at), count(*)
-           from orchestration_v2_projection_threads t join orchestration_v2_projection_messages m
-           on m.thread_id = t.thread_id and m.role = 'user'
-           where m.created_at > ? group by t.thread_id order by 3"""
-    for tid, title, first, last, n in db.execute(q, (a.since or "",)):
-        print(f"{tid[:20]:20}  {first[:10]}..{last[:10]}  {n:4d} msgs  {title[:70]}")
-    print("\nT3Code threads that run Claude are also Claude Code sessions; read those with `users`/`dump`.")
+    db = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
+    try:
+        for tid, title, first, last, n in db.execute(T3_THREADS, (a.since or "",)):
+            print(f"{tid[:20]:20}  {first[:10]}..{last[:10]}  {n:4d} msgs  {str(title)[:70]}")
+    finally:
+        db.close()
+    print(
+        "\nT3Code threads that run Claude are also Claude Code sessions; "
+        "read those with `users`/`dump`."
+    )
 
 
-p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-sub = p.add_subparsers(dest="cmd", required=True)
-s = sub.add_parser("list"); s.add_argument("--since"); s.add_argument("--new", action="store_true"); s.set_defaults(f=cmd_list)
-s = sub.add_parser("users"); s.add_argument("session", nargs="+"); s.add_argument("--since", help="ISO time or 'ledger'"); s.add_argument("--width", type=int, default=300); s.set_defaults(f=cmd_users)
-s = sub.add_parser("dump"); s.add_argument("session"); s.add_argument("--since"); s.add_argument("--until"); s.add_argument("--max", type=int, default=2500); s.set_defaults(f=cmd_dump)
-s = sub.add_parser("corrections"); s.add_argument("--since", help="ISO time or 'ledger'"); s.set_defaults(f=cmd_corrections)
-s = sub.add_parser("mark");s.add_argument("session", nargs="*"); s.add_argument("--all", action="store_true"); s.set_defaults(f=cmd_mark)
-s = sub.add_parser("t3"); s.add_argument("--since"); s.set_defaults(f=cmd_t3)
-a = p.parse_args()
-a.f(a)
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="transcripts.py",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        allow_abbrev=False,
+    )
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("list", allow_abbrev=False)
+    s.add_argument("--since")
+    s.add_argument("--new", action="store_true")
+    s.set_defaults(f=cmd_list)
+    s = sub.add_parser("users", allow_abbrev=False)
+    s.add_argument("session", nargs="+")
+    s.add_argument("--since", help="ISO time or 'ledger'")
+    s.add_argument("--width", type=int, default=300)
+    s.set_defaults(f=cmd_users)
+    s = sub.add_parser("dump", allow_abbrev=False)
+    s.add_argument("session")
+    s.add_argument("--since")
+    s.add_argument("--until")
+    s.add_argument("--max", type=int, default=2500)
+    s.set_defaults(f=cmd_dump)
+    s = sub.add_parser("corrections", allow_abbrev=False)
+    s.add_argument("--since", help="ISO time or 'ledger'")
+    s.set_defaults(f=cmd_corrections)
+    s = sub.add_parser("mark", allow_abbrev=False)
+    s.add_argument("session", nargs="*")
+    s.add_argument("--all", action="store_true")
+    s.set_defaults(f=cmd_mark)
+    s = sub.add_parser("t3", allow_abbrev=False)
+    s.add_argument("--since")
+    s.set_defaults(f=cmd_t3)
+    return p
+
+
+def main(argv: list[str] | None = None) -> None:
+    a = parser().parse_args(argv)
+    a.f(a)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BrokenPipeError:  # e.g. piped into head
+        sys.stderr.close()

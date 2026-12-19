@@ -41,7 +41,7 @@ flowchart LR
   V[verify] -.->|control CLI| B
   V -.->|control CLI| R
   R --> S[ship]
-  S -->|PR merged| D[selfhost / go-live / apple-ship]
+  S -->|PR merged| D[prod-deploy / apple-testflight]
 ```
 
 On the side: `debug`, `challenge` (thinking), `lean`, `scaffold` (building), and
@@ -72,9 +72,9 @@ On the side: `debug`, `challenge` (thinking), `lean`, `scaffold` (building), and
 |---|---|
 | `review` | Trace table (every changed file → the part of the request it serves; reverts what serves none), the "done when" check, the repo's own checks, secrets and dependency checks. |
 | `ship` | Runs `review`, commits only what the change needs, pushes a branch, opens a PR that says why, what and how it was checked. Never merges. |
-| `selfhost` | Step-by-step VPS setup: SSH keys, ufw, Cloudflare DNS, Caddy, systemd. You run every server command. |
-| `go-live` | First production deploy: a deploy kit where the server pulls CI releases with checksum, health check and rollback; web on the same host; a step-by-step walkthrough. |
-| `apple-ship` | iPhone, iPad, Watch, TV and Mac apps onto devices and TestFlight: account, signing, bundle IDs, Sign in with Apple, a configurable upload script for repeat releases, and fixes for common failures. |
+| `prod-deploy` | Your VPS and first production deploy: server setup, then a deploy kit where the server pulls CI releases with checksum, health check and rollback. Guide mode (you run server commands) by default; it SSHes in only when you say so. |
+| `apple-dev-installs` | Your iPhone, iPad, Watch, TV and Mac apps onto your own devices from Xcode or the command line: free vs paid account, Developer Mode, pairing, and install failures. |
+| `apple-testflight` | Every platform of your Apple app to TestFlight, then the App Store: paid-account and bundle ID checks, App Store Connect records, a configurable upload script for repeat releases, and fixes for upload failures. |
 
 ### Improving
 
@@ -108,7 +108,7 @@ run on PRs and weekly; see [docs/improving.md](../../docs/improving.md).
 
 **Requirements:** [Claude Code](https://claude.com/claude-code), `git`, and the `gh` CLI
 signed in. `scaffold` also needs Node 24 and Docker; its deploy workflow needs a
-`RAILWAY_TOKEN` repo secret. `apple-ship` needs Xcode.
+`RAILWAY_TOKEN` repo secret. `apple-dev-installs` and `apple-testflight` need Xcode.
 
 The rules come with the plugin: disabling devstack in `/plugin` turns them off along with
 its skills.

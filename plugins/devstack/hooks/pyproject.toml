@@ -1,0 +1,17 @@
+# Checks for the devstack hooks (standard library only; Python 3.9+ because macOS ships 3.9).
+# CI runs them (.github/workflows/python-tools.yml); from this folder:
+#   ruff format --check . && ruff check . && mypy && python3 -m unittest discover -s tests
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+# Current mypy checks no older than 3.10; the unit tests run on 3.9 in CI.
+python_version = "3.10"
+strict = true
+files = ["subagent_rules.py", "tests"]
+mypy_path = "."
+explicit_package_bases = true

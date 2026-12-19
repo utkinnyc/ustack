@@ -1,0 +1,39 @@
+# Build and publish the site on every push to main. The server pulls it (prod-deploy).
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+env:
+  WEB_ASSET: __APP__-site.tar.gz
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # A plain site with no build step: package the folder that holds index.html.
+      # With a build step (npm run build, ...), run it first and package its output instead.
+      - name: Package
+        run: |
+          mkdir dist
+          tar -C site -czf "dist/$WEB_ASSET" .
+          (cd dist && sha256sum "$WEB_ASSET" > "$WEB_ASSET.sha256")
+
+      - name: Publish
+        run: |
+          tag="site-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA:0:7}"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "$tag" --notes "Site build of $GITHUB_SHA" --latest

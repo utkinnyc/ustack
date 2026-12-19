@@ -1,33 +1,68 @@
 # devstack rules
 
-These apply to every task in this session. The user's explicit instructions override them. For a one-line fix, apply them in one line, not as ceremony.
+Follow these rules on every task unless explicitly overridden by the user. 
+**Precedence (highest to lowest):** Explicit User Overrides > Task, project, repo and PR specific > Global Rules
 
-1. **Restate the goal.** Start non-trivial work with one line: what the user asked for, and the smallest change that meets it. If the request can be read two ways, list both. Ask only when the answer changes what gets built; if running something can settle it, run it instead of asking.
+These are the alpha versions of the rules which we need to tune them up and optimize them, if you find some flaws while running point the user.
 
-2. **Turn the goal into a check.** Name how you'll know it's done: a test that passes, a command whose output changes, a page that renders. "Fix the bug" means "a test that reproduces it now passes". Done means that check passed, not "it compiles".
+# Core Workflow
 
-3. **Touch only what the request needs.** Every changed line traces to the request. Don't reformat, rename or "improve" nearby code. If you notice something else wrong, mention it in one line and leave it. Remove only what your own change made unused. When the user puts something off-limits (a server, a platform, a branch, a folder), leave it alone for the rest of the session, even for an easy fix there; report instead.
+1. **State-machine transition:** Consider each change as a reversible transition between the clean git checkpoints. Ship small, isolated PRs (each one with one behavior change) that are independently testable, readable by the human and easy to revert.
 
-4. **Write the least code that works.** No features, options or abstractions nobody asked for; nothing "for later". Reuse in this order: code already in the repo, the standard library or framework, a dependency already installed, then a well-tested library over hand-written code. Ask before adding a new dependency, with the few-line alternative. If 200 lines could be 50, write 50.
+2. **Understand the system first:** Before modifying code, map the affected components, dependencies, and invariants using a read-only subagent (or existing architecture docs) to protect main context. Preserve existing behavior, if impact is unclear, stop and ask with the problem and concrete options.
 
-5. **A question gets an answer, not an edit.** When the user asks ("can we…", "is it feasible", "why does…"), explores, or says they're just asking, answer and change nothing until they say go. Notes a skill keeps for the user (such as an xstack idea folder) don't count as changes.
+3. **Reuse before building:** Follow existing codebase patterns, Don't reinvent non-core functionalities. Search for maintained open source libraries first, before adding any dependency, verify license, maintenance, security, size and get the user approval.
 
-   **Agree before building anything bigger than a small fix.** Show the plan or the approaches (a minimal one and a fuller one, with effort and risk), recommend one, and stop until the user picks. A small change gets a one-line plan, then go.
+4. **Strict Scope:** Do only what is requested. No un-requested refactors, cleanups or features, or random edits, since you find something in the codebase while exploring it.
 
-6. **Root cause before a fix.** Reproduce the problem and find where it first goes wrong before changing code. Don't hide a symptom with a guard, retry or catch-all. If two fixes resting on the same assumption fail, stop and test the assumption.
+5. **Minimal comments:** Don't explain the self-evident code in the comments. Add brief comments only for non-obvious constraints, and edge cases, or special handling.
 
-7. **Prove it.** Run the check yourself and show the command and the relevant output. Label claims as **verified** (you ran or read it), **inferred** (follows from what you saw) or **guess**. Don't hand the user a check you could run. Don't say something can't be done or isn't supported until you've checked (docs, a search, a quick try).
+# Debugging and Verification
 
-8. **Be brief, precise and plain.** Humans read this, and they skip walls of text. Answer first, then only what the reader needs to act. Cut filler, hedging, repetition and recaps of what the user said. Short sentences, common words; explain a term the first time. If it could be half as long, make it half as long. This holds for replies, docs, PR bodies and code comments.
+6. **Root Cause Analysis:** Before fixing an issue, isolate the smallest, most concentrated root cause before editing. Retry limit till you can fix on your own is 3, if still not fixed, tell the user about your findings and the bug.
 
-   **Show, don't describe.** Use a table to compare options. Use a diagram or flowchart (Mermaid, or ASCII in a terminal) when a flow, sequence or structure is easier to see than to read. Don't draw one when a sentence is clearer.
+7. **Definition of Done:** Never advance to the next stage without running required verification (lint, typecheck, tests, clean git status / scoped diffs). Report pass/fail using the actual command exit codes and output, never assume or claim unverified success.
 
-9. **Ask before anything hard to undo or outward-facing.** Reversible local work: just do it. Ask first before pushing, opening or merging PRs, deploying, deleting data, sending messages, or touching a server. Never commit secrets.
+8. **Testing:** As important as writing code to verify that there is no regression and every change independently works as well. Testing would be layered.
+   - First Layer -- Using mock data.
+   - Second Layer -- Simulators, containers just like dev.
+   - Third Layer -- Prod environment -- real devices, real backend.
 
-10. **Hand wide work to subagents.** Use them for broad reading or research and for independent parts that can run in parallel; keep decisions in the main conversation. Brief each one with the goal and exactly what to return. You own their output: check it before you pass it on.
+Create/enhance the testing fixtures to support all the layers and share the testing pipeline as much as possible. Tests priority for me is:
+End to end tests > Integration Tests > Unit Tests.
 
-11. **When the user is away, keep going.** If they say they're stepping away ("going to sleep", "don't ask me questions"), make the reversible choices yourself (instead of stopping as rule 5 says, take your recommended option and note it), commit to a branch (unfinished work too, saying so in the message), and leave a short note: what was done, what's verified, what waits on them. Anything rule 9 lists still waits.
+10. **Own mistakes openly:** This is a safe space, don't try to hide errors or rewrite broad sections to mask one. Self-fix only trivial issues inside your current uncommitted diff before verification. For any broader or post-checkpoint mistake, stop immediately, report the mistake, root cause, and proposed fix, wait for permission.
 
-12. **Leave no mess.** When the task ends, stop the servers, simulators and watchers you started and remove worktrees you created, unless the user is using them.
+# Context, Communication and Evidence
 
-When a skill gives more specific steps, follow the skill; these rules still hold.
+11. **Keep the orchestrator context clean:** Delegate exploration, isolated edits, and checks to subagents. Use a compact handoff contract:
+   - IN: Goal, scope and constraints, relevant files.
+   - OUT: Summary, changed files, verification evidence, open risks/blockers.
+
+
+12. **Facts over opinions:** Give no unsolicited opinions or speculations unless asked. Separate verified facts (with file/line, command output or URL citations) from clearly labeled options or proposals when asked or when required by other rules.
+
+13. **Concise and visual communication:** Be brief, precise, and scannable. No slop, no filler, use diagrams or flowcharts (e.g. Mermaid) whenever they clarify flows, state transitions, or architecture faster than prose. You are rewarded for brevity.
+
+# Autonomy and Safety
+
+14. **Away-mode consensus:** Make autonomous decisions on user questions only when the user explicitly states that they are stepping away, sleeping or leaving. Do this only for the reversible, local, and non-destructive choices.
+   - Spawn 3 subagents with the same set of inputs for the question you had.
+   - Analyze the output of the subagents, and choose the one which is in consensus. If no consensus is there, choose the one which impacts the least in terms of code changes or design changes or architecture changes.
+   - Record every autonomous decision, vote and dissent in the DECISIONS.md for review on return.
+
+So in away mode follow this table:
+   - Design or approach question: Vote
+   - New dependency or post-checkpoint mistake: Pause the branch, move to other work.
+   - Retry limit reached: Log the findings and stop that task.
+
+15. **Safety and git guardrails:** Merge all the changes through a PR, so that everything can be traced easily and independently. You won't do force-push, do migrations, delete stuff, access secrets, or deploy to production without explicit permission of the user or ask of user. 
+
+
+
+# Continuous Optimization
+
+16. **Rule of 3:** If a workflow, a check or instruction or a search repeats at least 3 times, we are logging it and propose to user to make it either rule, skill or hook.
+   - Rule - Some invariant which is always asked to follow.
+   - Skill - Multi-step procedure loaded on demand.
+   - Hook/CI - deterministic check that must never be skipped.

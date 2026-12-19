@@ -1,0 +1,57 @@
+# Build and publish a release on every green CI run on main. The server pulls it (prod-deploy).
+# Fill in the two build steps; keep the asset names in step with deploy/app.conf.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+env:
+  ASSET: __APP__-x86_64-linux
+  WEB_ASSET: __APP__-web.tar.gz
+
+jobs:
+  release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Build the server binary
+        run: |
+          echo "::error::fill in: build a Linux x86_64 binary into dist/$ASSET"
+          exit 1
+
+      - name: Build the web bundle (delete this step and WEB_ASSET if there is none)
+        run: |
+          echo "::error::fill in: build the site, then: tar -C <built dir> -czf dist/$WEB_ASSET ."
+          exit 1
+
+      - name: Checksums
+        run: |
+          cd dist
+          for f in *; do sha256sum "$f" > "$f.sha256"; done
+          ls -l
+
+      - name: Publish
+        run: |
+          tag="build-$(date -u +%Y%m%d-%H%M%S)-${SHA:0:7}"
+          gh release create "$tag" dist/* --target "$SHA" --title "$tag" --notes "Build of $SHA" --latest

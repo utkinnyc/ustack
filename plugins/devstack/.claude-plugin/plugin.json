@@ -1,6 +1,6 @@
 {
   "name": "devstack",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "devstack: everything for software development, from writing code to deployment.",
   "author": {
     "name": "Utkarsh Khandelwal"
